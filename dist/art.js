@@ -73,12 +73,12 @@ const {drawPrint} = (() => {
   }
 
   const patterns=[echo,drift,pulse];
-  function drawPrint(ctx,mode,cx,cy,size,time=0,lean=0,lift=0,rotation=0){
+  function drawPrint(ctx,mode,cx,cy,size,time=0,lean=0,lift=0,rotation=0,ink='#100d11'){
     ctx.save();
     ctx.translate(cx,cy);
     ctx.scale(size/476,size/476);
     ctx.rotate(rotation-.41+lean*.24+.13*sin(time*.61));
-    ctx.strokeStyle=ctx.fillStyle='#100d11';
+    ctx.strokeStyle=ctx.fillStyle=ink;
     patterns[mode](ctx,time,lean,lift);
     ctx.restore();
   }

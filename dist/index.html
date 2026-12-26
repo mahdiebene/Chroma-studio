@@ -5,13 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chroma Studio — Independent Art & Design</title>
 <meta name="description" content="Explore Chroma Studio’s visual identities, album artwork and digital experiments, then make your own generative wallpaper.">
+<meta property="og:title" content="Chroma Studio — Independent Art &amp; Design">
+<meta property="og:description" content="Watch the 24-second studio reel, explore the work and make your own phone wallpaper.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://chroma-studio-six.vercel.app/art/chroma.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chroma Studio in heavy black type beside a rippling contour print on a sunset gradient.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="art/screen0.webp" as="image">
 <link rel="preload" href="Anton.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script defer src="art.js"></script>
+<script defer src="film.js"></script>
 <script defer src="app.js"></script>
+<script defer src="player.js"></script>
 </head>
 <body>
 <main>
@@ -24,7 +34,12 @@
     <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
   </header>
   <div class="hero-content">
-    <h1 aria-label="Chroma Studio"><span>Chroma</span> <span>Studio</span></h1>
+    <div class="lockup"><h1 aria-label="Chroma Studio"><span>Chroma</span> <span>Studio</span></h1>
+    <button id="watch" aria-haspopup="dialog" aria-label="Play studio reel, 24 seconds">
+      <span class="frames" aria-hidden="true"></span>
+      <span>Play reel <small>0:24</small></span>
+    </button>
+    </div>
     <div class="stage"><canvas id="print" aria-hidden="true" width="960" height="960"></canvas></div>
   </div>
   <div class="hero-foot">
@@ -41,29 +56,29 @@
   <div class="band"><h2>Selected work</h2></div>
   <div class="projects">
     <button class="project" aria-haspopup="dialog">
-      <span class="picture"><img width="1448" height="1086" src="art/phase.webp" alt="Orange and black record sleeve with a motion-blurred portrait" loading="lazy"></span>
+      <span class="picture"><img width="1448" height="1086" src="art/phase.webp" alt="Orange and black record sleeve with a motion-blurred portrait" fetchpriority="low"></span>
       <strong>Phase</strong>
       <span class="project-info"><span>Album artwork</span><span>View project</span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
-      <span class="picture"><img width="1448" height="1086" src="art/offgrid.webp" alt="Acid yellow festival billboard and electric blue coil" loading="lazy"></span>
+      <span class="picture"><img width="1448" height="1086" src="art/offgrid.webp" alt="Acid yellow festival billboard and electric blue coil" fetchpriority="low"></span>
       <strong>Offgrid</strong>
       <span class="project-info"><span>Visual identity</span><span>View project</span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
-      <span class="picture"><img width="1448" height="1086" src="art/bloom.webp" alt="Translucent blue poppy with glowing petals" loading="lazy"></span>
-      <strong>Afterbloom</strong>
+      <span class="picture"><img width="1448" height="1086" src="art/bloom.webp" alt="Translucent blue poppy with glowing petals" fetchpriority="low"></span>
+      <strong><span>After</span><span>bloom</span></strong>
       <span class="project-info"><span>Digital art</span><span>View project</span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
-      <span class="picture"><img width="1448" height="1086" src="art/melt.webp" alt="Pink fragrance bottle with a chrome cap" loading="lazy"></span>
+      <span class="picture"><img width="1448" height="1086" src="art/melt.webp" alt="Pink fragrance bottle with a chrome cap" fetchpriority="low"></span>
       <strong>Melt</strong>
       <span class="project-info"><span>Packaging &amp; art direction</span><span>View project</span></span>
     </button>
   </div>
 </section>
 <section id="studio" class="section">
-  <h2>The studio</h2>
+  <h2>The <em>studio</em></h2>
   <div class="studio-copy">
     <p>What would a sound look like? How would a scent move?</p>
     <p>We’re Chroma. We make identities, objects and moving images for music, culture and independent brands.</p>
@@ -75,15 +90,16 @@
 <section class="section" id="playground">
   <div class="editor">
     <h2>Playground</h2>
-    <p>Mix a pattern and palette, then save your print as a phone wallpaper.</p>
+    <p>Give your print a name, pick the colors and save it as a wallpaper.</p>
     <div class="settings">
+      <label class="name-label" for="name">Your text <input id="name" type="text" maxlength="18" placeholder="Add a name or phrase" autocomplete="off" spellcheck="false"></label>
       <fieldset><legend>Pattern</legend><div class="options" id="shapes">
         <button aria-pressed="true">Echo</button><button aria-pressed="false">Drift</button><button aria-pressed="false">Pulse</button>
       </div></fieldset>
       <fieldset><legend>Palette</legend><div class="options" id="colors">
         <button aria-label="Solar" aria-pressed="true"></button><button aria-label="Citrus" aria-pressed="false"></button><button aria-label="Candy" aria-pressed="false"></button>
       </div></fieldset>
-      <label for="twist">Rotation <input type="range" min="-180" max="180" value="0" aria-valuetext="0 degrees" id="twist"></label>
+      <label for="twist">Rotation <output for="twist">0°</output><input type="range" min="-180" max="180" value="0" aria-valuetext="0 degrees" id="twist"></label>
     </div>
     <div class="actions"><button class="solid" id="save">Download wallpaper</button><button id="shuffle">Shuffle</button></div>
   </div>
@@ -91,7 +107,7 @@
 </section>
 </main>
 <footer id="contact" class="section">
-  <h2>Let’s talk</h2>
+  <h2>Let’s <em>talk</em></h2>
   <div class="email"><a id="address" href="mailto:hello@chroma.example">hello@chroma.example</a><button id="copy">Copy email</button><span role="status" id="feedback"></span></div>
   <div class="foot"><span>© Chroma Studio 2026</span><a href="#home">Back to top</a></div>
 </footer>
@@ -104,6 +120,23 @@
       <h2 aria-live="polite" id="title"></h2>
       <p id="story"></p>
       <button id="more" class="solid">Next project</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="reel" aria-label="Chroma Studio showreel">
+  <div class="cinema">
+    <canvas id="screen" width="960" height="960" aria-hidden="true"></canvas>
+    <div class="film-top">
+      <div class="track" role="group" aria-label="Chapters"></div>
+      <div class="film-row">
+        <span id="chapter" aria-live="polite">Chroma Studio</span>
+        <button id="exit" autofocus>Close</button>
+      </div>
+    </div>
+    <div class="film-bottom film-row">
+      <button id="playback">Pause</button>
+      <span id="time">0:00 / 0:24</span>
+      <button id="advance">Next</button>
     </div>
   </div>
 </dialog>

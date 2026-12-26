@@ -5,10 +5,11 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const fields = $$('#fields img'), scenes = $$('.scene');
 const home = $('#home'), canvas = $('#print'), hero = canvas.getContext('2d');
 const toggle = $('#motion'), detail = $('#detail');
-const lines = $$('h1 span'), mobile = matchMedia('(max-width:760px), (max-aspect-ratio:4/5)');
+const lines = $$('h1 span'), mobile = matchMedia('(max-width:760px) and (max-aspect-ratio:6/5),(max-aspect-ratio:4/5),(max-width:540px)');
 const clamp = (v,min=0,max=1) => Math.max(min,Math.min(max,v));
 const smooth = p => p*p*(3-2*p);
-const duration = 11000;
+const duration = 10000;
+const inks=['#100d11','#12249d','#760233'];
 let paused = motion.matches, visible = false, frame, last;
 let current = 0, elapsed = 0, seconds = 0, transition = 1;
 let aimX = 0, aimY = 0, x = 0, y = 0, drag = null;
@@ -17,8 +18,8 @@ let previous = 0, snapshot = null;
 function reveal(el) {
   if(paused) return;
   el.animate([
-    {transform:'translateY(.22em)',clipPath:'inset(0 0 24% 0)'},
-    {transform:'none',clipPath:'inset(0)'}
+    {transform:'translateY(.12em) skewX(-4deg)'},
+    {transform:'none'}
   ], {duration:830,easing:'cubic-bezier(.2,.74,.18,1)'});
 }
 
@@ -39,12 +40,15 @@ function paintHero(){
       hero.closePath();
       hero.clip();
       if(!side && snapshot) hero.drawImage(snapshot,0,0,size,size);
-      else drawPrint(hero,side?current:previous,mid,mid,size,seconds,x,y);
+      else {
+        const mode=side?current:previous;
+        drawPrint(hero,mode,mid,mid,size,seconds,x,y,0,inks[mode]);
+      }
       hero.restore();
     }
   }else{
     snapshot=null;
-    drawPrint(hero,current,mid,mid,size,seconds,x,y);
+    drawPrint(hero,current,mid,mid,size,seconds,x,y,0,inks[current]);
   }
   scenes[current].style.setProperty('--progress',elapsed/duration);
 }
@@ -67,6 +71,7 @@ function chooseScene(i){
   }
   previous=current;
   current=i;
+  home.style.setProperty("--ink",inks[current]);
   transition=paused?1:0;
   elapsed=0;
   fields.forEach((image,k)=>{
@@ -74,6 +79,16 @@ function chooseScene(i){
     scenes[k].setAttribute('aria-pressed',String(k===i));
     scenes[k].style.removeProperty('--progress');
   });
+  if(!paused){
+    lines.forEach((line,n)=>{
+      line.getAnimations().forEach(a=>a.cancel());
+      line.animate([
+        {transform:'none'},
+        {transform:'translateX('+(n?-1:1)*1.15+'vw) skewX(-6deg)',offset:.43},
+        {transform:'none'}
+      ],{duration:920,delay:65*n,easing:'cubic-bezier(.42,0,.22,1)'});
+    });
+  }
   paintHero();
 }
 
@@ -92,7 +107,7 @@ function tick(now){
 }
 function syncMotion(){
   cancelAnimationFrame(frame);
-  if(!paused && visible && !document.hidden && !detail.open && !nav.classList.contains('open')){
+  if(!paused && visible && !document.hidden && !detail.open && !$('#reel').open && !nav.classList.contains('open')){
     last=performance.now();
     frame=requestAnimationFrame(tick);
   }
@@ -102,7 +117,10 @@ function pause(value){
   document.documentElement.classList.toggle('paused',paused);
   toggle.textContent=paused?'Play':'Pause';
   toggle.setAttribute('aria-label',toggle.textContent+' motion');
-  if(paused)transition=1;
+  if(paused){
+    transition=1;
+    lines.forEach(line=>line.getAnimations().forEach(a=>a.cancel()));
+  }
   paintHero();
   syncMotion();
   queueScroll();
@@ -178,7 +196,7 @@ projects.forEach((project,i)=>{
   layer.className='print-layer';
   layer.setAttribute('aria-hidden','true');
   if(i===1 || i===3){
-    for(let k=0;k<4;k++){
+    for(let k=0;k<6;k++){
       const row=document.createElement('span');
       row.textContent=(project.querySelector('strong').textContent+' ').repeat(4);
       layer.append(row);
@@ -277,10 +295,36 @@ detail.onclose=()=>{
 // Keep the interactive preview light. Allocate a full-resolution print only on save.
 const grain=new Image(),twist=$('#twist'),shapes=$$('#shapes button'),colors=$$('#colors button');
 let shape=0,palette=0,posterFrame=0,posterReady=false;
-function renderPoster(target,pattern,color,angle){
+const nameField=$('#name');
+function renderPoster(target,pattern,color,angle,label=nameField.value.trim()){
+
   const ctx=target.getContext('2d'), w=target.width, h=target.height;
   ctx.drawImage(fields[color],0,0,w,h);
-  drawPrint(ctx,pattern,w/2,h/2,w,0,0,0,angle*Math.PI/180);
+  drawPrint(ctx,pattern,w/2,h/2,w*1.04,0,0,0,angle*Math.PI/180,inks[color]);
+  if(label){
+    const text=label.toUpperCase();
+    ctx.save();
+    ctx.scale(w/1080,h/1920);
+    ctx.fillStyle=ctx.strokeStyle=inks[color];
+    ctx.font='260px Anton, Inter, sans-serif';
+    const metrics=ctx.measureText(text);
+    const width=Math.max(1,metrics.width);
+    const height=Math.max(1,metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent);
+    const sx=Math.min(2.45,978/width),sy=Math.min(1.58,sx*1.87,345/height);
+    const x=(1080-width*sx)/2;
+    function imprint(y,outline){
+      ctx.save();
+      ctx.translate(x,y+metrics.actualBoundingBoxAscent*sy);
+      ctx.scale(sx,sy);
+      ctx.lineWidth=5/Math.sqrt(sx*sy);
+      if(outline)ctx.strokeText(text,0,0);
+      else ctx.fillText(text,0,0);
+      ctx.restore();
+    }
+    imprint(245-height*sy*.5,false);
+    imprint(1675-height*sy*.5,true);
+    ctx.restore();
+  }
   if(grain.naturalWidth){
     ctx.save();
     ctx.scale(w/1080,w/1080);
@@ -317,7 +361,10 @@ for(const asset of [grain,...fields])asset.addEventListener('load',requestPoster
 grain.src='art/grain.png';
 shapes.forEach((button,i)=>button.onclick=()=>{shape=i;refresh();});
 colors.forEach((button,i)=>button.onclick=()=>{palette=i;refresh();});
+nameField.oninput=requestPoster;
+document.fonts.ready.then(requestPoster);
 twist.oninput=()=>{
+  $('#playground output').textContent=twist.value+'°';
   twist.setAttribute('aria-valuetext',twist.value+' degrees');
   requestPoster();
 };
@@ -329,14 +376,14 @@ $('#shuffle').onclick=()=>{
   refresh();
 };
 $('#save').onclick=async()=>{
-  const save=$('#save'), pattern=shape,color=palette,angle=Number(twist.value);
+  const save=$('#save'), pattern=shape,color=palette,angle=Number(twist.value),label=nameField.value.trim();
   save.disabled=true;
   try{
-    await Promise.all([fields[color].decode(),grain.decode()]);
+    await Promise.all([fields[color].decode(),grain.decode(),document.fonts.load('260px Anton')]);
     const output=document.createElement('canvas');
     output.width=1080;
     output.height=1920;
-    renderPoster(output,pattern,color,angle);
+    renderPoster(output,pattern,color,angle,label);
     const png=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
     const link=document.createElement('a');
     link.download='chroma-'+shapes[pattern].textContent.toLowerCase()+'.png';

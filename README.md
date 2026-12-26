@@ -1,6 +1,6 @@
 # Chroma Studio
 
-A static art studio portfolio with an interactive wallpaper generator. The HTML, CSS, JavaScript, fonts and artwork are in `dist/`.
+An art studio portfolio with moving prints, a 24-second interactive reel and a personalized wallpaper generator. The HTML, CSS, JavaScript, fonts and artwork are in `dist/`.
 
 ## Deploy with Vercel
 
@@ -10,4 +10,7 @@ Import this repository and keep the project root at the repository root. The inc
 
 - Replace both occurrences of `hello@chroma.example` in `dist/index.html` with the studio email.
 - Edit project descriptions in `dist/app.js` and the generative shapes in `dist/art.js`.
-- See `PROMPTS.md` for the artwork prompts. Inter and Anton are bundled with their respective licenses in dist.
+- See `PROMPTS.md` for the artwork prompts. Inter, Instrument Serif and Anton are bundled with their respective licenses in dist.
+- Update the Open Graph image URL in `dist/index.html` if the production domain changes.
+- The silent studio reel is drawn live. Edit the scene timing and drawing routines in `dist/film.js` and the playback controls in `dist/player.js`.
+- Visitors’ custom text stays in the browser. The wallpaper export uses a separate full-size canvas and saves a 1080 × 1920 PNG.
