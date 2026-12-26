@@ -1,56 +1,70 @@
 'use strict';
-const $ = selector => document.querySelector(selector);
-const $$ = selector => [...document.querySelectorAll(selector)];
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const fields = $$('#fields img'), scenes=$$('.scene');
-const home=$('#home'), stage=$('.stage'), sculpture=$('#sculpture');
-const toggle=$('#motion'), detail=$('#detail');
-const clamp = (x,min=0,max=1) => Math.max(min,Math.min(max,x));
-let paused=motion.matches, visible=true, last=0, frame=0;
-let current=0, previous=0, elapsed=0, seconds=0, transition=1;
-let aimX=0, aimY=0, x=0, y=0;
-const duration=9200;
-const mobile=matchMedia('(max-width:760px), (max-aspect-ratio:4/5)');
+const fields = $$('#fields img'), scenes = $$('.scene');
+const home = $('#home'), canvas = $('#print'), hero = canvas.getContext('2d');
+const toggle = $('#motion'), detail = $('#detail');
+const lines = $$('h1 span'), mobile = matchMedia('(max-width:760px), (max-aspect-ratio:4/5)');
+const clamp = (v,min=0,max=1) => Math.max(min,Math.min(max,v));
+const smooth = p => p*p*(3-2*p);
+const duration = 11000;
+let paused = motion.matches, visible = false, frame, last;
+let current = 0, elapsed = 0, seconds = 0, transition = 1;
+let aimX = 0, aimY = 0, x = 0, y = 0, drag = null;
+let previous = 0, snapshot = null;
 
-function split(el) {
-  const text=el.textContent;
-  el.setAttribute('aria-label',text);
-  el.replaceChildren(...Array.from(text,letter=>{
-    const span=document.createElement('i');
-    span.className='letter';
-    span.setAttribute('aria-hidden','true');
-    span.textContent=letter===' '?' ':letter;
-    return span;
-  }));
+function reveal(el) {
+  if(paused) return;
+  el.animate([
+    {transform:'translateY(.22em)',clipPath:'inset(0 0 24% 0)'},
+    {transform:'none',clipPath:'inset(0)'}
+  ], {duration:830,easing:'cubic-bezier(.2,.74,.18,1)'});
 }
-const lines=$$('h1 span');
-lines.forEach(split);
-split($('footer h2'));
-function wave(el,first=false) {
-  if(paused)return;
-  el.querySelectorAll('.letter').forEach((letter,i)=>{
-    letter.getAnimations().forEach(a=>a.cancel());
-    letter.animate([
-      {transform:first?'translateY(15%) scaleY(.15)':'scaleY(1)'},
-      {transform:'scaleY(.76) skewX(-9deg)',offset:.32},
-      {transform:'scaleY(1.07) skewX(3deg)',offset:.65},
-      {transform:'none'}
-    ],{duration:first?720:580,delay:i*46,easing:'cubic-bezier(.34,.04,.16,1)'});
-  });
-}
-const webgl=!!sculpture.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});
-const mesh=sculptureMesh(mobile.matches?720:960,mobile.matches?32:40);
-sculpture.width=sculpture.height=webgl?Math.min(1400,Math.max(760,Math.ceil(stage.clientWidth*devicePixelRatio))):480;
-const hero=makeRenderer(sculpture,mesh);
+
 function paintHero(){
-  const ease=transition*transition*(3-2*transition);
-  mesh.update(current,seconds,x,y,current,previous,ease);
-  hero.paint();
-  const progress=paused?1:elapsed/duration;
-  scenes[current].style.setProperty('--progress',progress);
+  const size=canvas.width, mid=size/2;
+  hero.clearRect(0,0,size,size);
+  if(transition<1) {
+    // Sweep a curved edge across the print. Keep both patterns moving through the wipe.
+    const edge=(1.5*smooth(transition)-.25)*size;
+    for(let side=0;side<2;side++){
+      hero.save();
+      const outside=side?0:size;
+      hero.beginPath();
+      hero.moveTo(outside,0);
+      hero.lineTo(edge+size*.12,0);
+      hero.bezierCurveTo(edge-size*.39,mid,edge+size*.36,mid,edge-size*.12,size);
+      hero.lineTo(outside,size);
+      hero.closePath();
+      hero.clip();
+      if(!side && snapshot) hero.drawImage(snapshot,0,0,size,size);
+      else drawPrint(hero,side?current:previous,mid,mid,size,seconds,x,y);
+      hero.restore();
+    }
+  }else{
+    snapshot=null;
+    drawPrint(hero,current,mid,mid,size,seconds,x,y);
+  }
+  scenes[current].style.setProperty('--progress',elapsed/duration);
 }
-function chooseScene(i) {
-  if(i===current) {elapsed=0;return;}
+
+function fitCanvas(){
+  const side=Math.min(canvas.clientWidth,canvas.clientHeight);
+  const size=clamp(Math.round(side*Math.min(devicePixelRatio,2)),320,1152);
+  if(size!==canvas.width){
+    canvas.width=canvas.height=size;
+    paintHero();
+  }
+}
+
+function chooseScene(i){
+  if(i===current) return;
+  if(transition<1 && !paused){
+    snapshot=document.createElement('canvas');
+    snapshot.width=snapshot.height=canvas.width;
+    snapshot.getContext('2d').drawImage(canvas,0,0);
+  }
   previous=current;
   current=i;
   transition=paused?1:0;
@@ -60,27 +74,25 @@ function chooseScene(i) {
     scenes[k].setAttribute('aria-pressed',String(k===i));
     scenes[k].style.removeProperty('--progress');
   });
-  lines.forEach(line=>wave(line));
   paintHero();
 }
-function tick(now) {
-  const delta=now-last;
-  if(delta>=hero.interval-1) {
-    last=now;
-    const dt=Math.min(delta,115);
-    seconds+=dt*.00099;
-    elapsed+=dt;
-    transition=clamp(transition+dt/840);
-    x+=(aimX-x)*.13;
-    y+=(aimY-y)*.13;
-    if(elapsed>=duration) chooseScene((current+1)%3);
-    else paintHero();
-  }
+
+function tick(now){
+  const dt=clamp(now-last,0,64);
+  last=now;
+  seconds+=dt*.00089;
+  if(!drag)elapsed+=dt;
+  transition=clamp(transition+dt/940);
+  const response=1-Math.exp(-dt/145);
+  x+=(aimX-x)*response;
+  y+=(aimY-y)*response;
+  if(elapsed>=duration) chooseScene((current+1)%scenes.length);
+  else paintHero();
   frame=requestAnimationFrame(tick);
 }
 function syncMotion(){
   cancelAnimationFrame(frame);
-  if(!paused && visible && !document.hidden && !detail.open) {
+  if(!paused && visible && !document.hidden && !detail.open && !nav.classList.contains('open')){
     last=performance.now();
     frame=requestAnimationFrame(tick);
   }
@@ -90,62 +102,64 @@ function pause(value){
   document.documentElement.classList.toggle('paused',paused);
   toggle.textContent=paused?'Play':'Pause';
   toggle.setAttribute('aria-label',toggle.textContent+' motion');
-  if(paused) {
-    transition=1;
-    document.querySelectorAll('.letter').forEach(l=>l.getAnimations().forEach(a=>a.cancel()));
-  }
+  if(paused)transition=1;
   paintHero();
   syncMotion();
-  scrollEffects();
+  queueScroll();
 }
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
   syncMotion();
-}).observe(home);
+}).observe(canvas);
+new ResizeObserver(fitCanvas).observe(canvas);
 document.addEventListener('visibilitychange',syncMotion);
-sculpture.addEventListener('repaint',paintHero);
 motion.addEventListener('change',()=>pause(motion.matches));
 toggle.onclick=()=>pause(!paused);
 scenes.forEach((button,i)=>{
   button.onclick=()=>chooseScene(i);
   button.onkeydown=e=>{
-    if(!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();
-    const next=(i+(e.key==='ArrowRight'?1:2))%3;
+    const next=(i+(e.key==='ArrowRight'?1:scenes.length-1))%scenes.length;
     scenes[next].focus();
     chooseScene(next);
   };
 });
-let drag=null;
+function relax(){drag=null;aimX=aimY=0;}
 home.addEventListener('pointermove',e=>{
-  if(paused) return;
-  aimX=(e.clientX/innerWidth-.5)*.85;
-  aimY=(e.clientY/innerHeight-.5)*.58;
+  if(paused || !e.isPrimary || (e.pointerType==='touch' && !drag)) return;
+  aimX=clamp(e.clientX/innerWidth-.5,-.5,.5);
+  aimY=clamp(e.clientY/innerHeight-.5,-.5,.5);
 });
-home.addEventListener('pointerleave',()=>{aimX=0;aimY=0;});
-sculpture.onpointerdown=e=>{
-  drag=e.clientX;
-  sculpture.setPointerCapture(e.pointerId);
+home.addEventListener('pointerleave',relax);
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  drag={x:e.clientX,y:e.clientY};
+  canvas.setPointerCapture(e.pointerId);
 };
-sculpture.onpointerup=e=>{
-  if(drag===null)return;
-  const dx=e.clientX-drag;
-  if(Math.abs(dx)>35) chooseScene((current+(dx>0?2:1))%3);
-  drag=null;
-  aimX=aimY=0;
+canvas.onpointerup=e=>{
+  if(!drag || !e.isPrimary)return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(Math.abs(dx)>38 && Math.abs(dx)>Math.abs(dy)*1.4){
+    chooseScene((current+(dx>0?2:1))%3);
+  }
+  relax();
 };
-sculpture.onpointercancel=()=>{drag=null;aimX=aimY=0;};
+canvas.onpointercancel=relax;
 
 const menu=$('#menu'),nav=$('#nav');
-function setMenu(open) {
+function setMenu(open){
+  if(open===nav.classList.contains('open'))return;
   menu.setAttribute('aria-expanded',String(open));
   menu.textContent=open?'Close':'Menu';
   nav.classList.toggle('open',open);
-  if(open && !paused) nav.animate([{clipPath:'inset(0 0 100%)'},{clipPath:'inset(0)'}],{duration:380,easing:'ease-out'});
+  if(open && !paused)nav.animate([{opacity:0,transform:'translateY(-9px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
+  syncMotion();
 }
+mobile.addEventListener('change',()=>setMenu(false));
 menu.onclick=()=>{
   setMenu(!nav.classList.contains('open'));
-  if(nav.classList.contains('open')) nav.firstElementChild.focus({preventScroll:true});
+  if(nav.classList.contains('open'))nav.firstElementChild.focus({preventScroll:true});
 };
 document.addEventListener('click',e=>{if(!menu.contains(e.target))setMenu(false);});
 document.addEventListener('focusin',e=>{if(!e.target.closest('header'))setMenu(false);});
@@ -153,7 +167,6 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && nav.classList.contains('open')){setMenu(false);menu.focus();}
 });
 
-// Approach, settle and stack the posters without intercepting native scrolling.
 const band=$('.band'), projects=$$('.project'), stack=$('.projects');
 for(let i=0;i<5;i++){
   const copy=band.firstElementChild.cloneNode(true);
@@ -167,59 +180,67 @@ projects.forEach((project,i)=>{
   if(i===1 || i===3){
     for(let k=0;k<4;k++){
       const row=document.createElement('span');
-      row.textContent=(project.querySelector('strong').textContent+' ').repeat(7);
+      row.textContent=(project.querySelector('strong').textContent+' ').repeat(4);
       layer.append(row);
     }
   }
   project.prepend(layer);
 });
+const poster=$('#poster'),contact=$('footer h2');
 const statement=$('.studio-copy p');
 const words=statement.textContent.split(' ').map(str=>{
   const word=document.createElement('span');
-  word.className='word';word.textContent=str;
+  word.className='word';
+  word.textContent=str;
   return word;
 });
 statement.replaceChildren(...words.flatMap(word=>[word,' ']));
-const poster=$('#poster'), contact=$('footer h2');
+
+// Read geometry once, then update only the posters crossing the viewport.
 let scrollFrame=0;
+const lastPosition=[];
 function scrollEffects(){
   scrollFrame=0;
-  const screen=innerHeight;
+  const viewport=innerHeight;
   const st=stack.getBoundingClientRect();
-  const projectHeight=st.height/projects.length;
+  const height=st.height/projects.length;
   const textTop=statement.getBoundingClientRect().top;
-  const paperTop=poster.parentElement.getBoundingClientRect().top;
   const progress=paused?0:clamp(scrollY/home.offsetHeight);
-  stage.style.translate='0 '+(progress*16)+'vh';
-  sculpture.style.rotate=(progress*42)+'deg';
-  sculpture.style.scale=String(1+progress*.48);
-  lines.forEach((line,i)=>line.style.translate=(progress*(i?1:-1)*48)+'vw 0');
+  if(progress<1 || paused){
+    canvas.style.transform='rotate('+(progress*12)+'deg) scale('+(1+progress*.09)+')';
+    lines.forEach((line,i)=>line.style.translate=(progress*(i?1:-1)*9)+'vw 0');
+  }
   projects.forEach((project,i)=>{
-    const position=st.top+i*projectHeight;
-    const enter=paused?0:clamp(position/screen);
-    const leave=paused?0:clamp(-position/projectHeight);
+    const distance=st.top+i*height;
+    const pos=paused?0:clamp(distance/(distance>0?viewport:height),-1,1);
+    project.classList.toggle('covered',distance<=-height);
+    if(lastPosition[i]===pos)return;
+    lastPosition[i]=pos;
+    const enter=smooth(Math.max(0,pos)),leave=smooth(Math.max(0,-pos));
     const dir=i%2===0?-1:1;
-    project.style.setProperty('--drift',(enter*20-leave*20)+'vw');
-    project.style.setProperty('--shift',(dir*(enter**2*42+leave*7))+'vw');
-    project.style.setProperty('--turn',(dir*(enter*18-leave*12))+'deg');
-    project.style.setProperty('--lift',enter*8-leave*15+'vh');
-    project.style.setProperty('--size',1-enter*.28-leave*.14);
+    project.style.setProperty('--drift',(enter-leave)*12+'vw');
+    project.style.setProperty('--shift',dir*(enter*15+leave*5)+'vw');
+    project.style.setProperty('--turn',dir*(enter*9-leave*6)+'deg');
+    project.style.setProperty('--lift',enter*5-leave*7+'svh');
+    project.style.setProperty('--size',1-enter*.14-leave*.08);
   });
-  const percent=clamp((screen*.96-textTop)/(screen*.47));
-  words.forEach((word,i)=>word.classList.toggle('dim',!paused && i>=words.length*percent));
-  poster.style.setProperty('--roll',(paused?0:clamp(paperTop/screen-.15,-1,1)*11)+'deg');
+  const lit=paused?1:clamp((viewport*.94-textTop)/(viewport*.42));
+  words.forEach((word,i)=>word.classList.toggle('dim',i>=words.length*lit));
 }
 function queueScroll(){
-  if(!scrollFrame) scrollFrame=requestAnimationFrame(scrollEffects);
+  if(!scrollFrame)scrollFrame=requestAnimationFrame(scrollEffects);
 }
 addEventListener('scroll',queueScroll,{passive:true});
 addEventListener('resize',queueScroll);
 document.fonts.ready.then(queueScroll);
-new IntersectionObserver(([entry])=>{if(entry.isIntersecting)wave(contact,true);},{threshold:.35}).observe(contact);
-$$('details').forEach(item=>item.ontoggle=()=>{
-  if(item.open && !paused) item.querySelector('p').animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:310});
-  queueScroll();
+const onscreen=new IntersectionObserver(entries=>{
+  entries.forEach(({target,isIntersecting})=>{
+    target.classList.toggle('in-view',isIntersecting);
+    if(target===contact && isIntersecting)reveal(target);
+  });
 });
+[home,band,...projects,$('#studio'),contact,$('footer')].forEach(el=>onscreen.observe(el));
+
 const stories = [
   'A record sleeve built around the instant a beat slips out of sync. The portrait drags across the cover while the title stays perfectly still. The orange label carries that streak of color onto the turntable.',
   'A festival identity designed to catch your eye from a moving bike. The type stretches from edge to edge, with a blue coil cutting across the letters like a burst of feedback.',
@@ -236,6 +257,7 @@ function showProject(i) {
   $('#discipline').textContent=project.querySelector('.project-info span').textContent+' · Concept';
   $('#story').textContent=stories[i];
   if(!detail.open) detail.showModal();
+  document.documentElement.classList.add('reading');
   if(!paused){
     $("#cover").animate([{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0)"}],{duration:520,easing:"cubic-bezier(.21,.8,.18,1)"});
     $(".detail-info").animate([{opacity:0,transform:"translateY(25px)"},{opacity:1,transform:"none"}],{duration:400});
@@ -247,34 +269,33 @@ projects.forEach((project,i)=>project.onclick=()=>showProject(i));
 $('#more').onclick=()=>showProject((projectIndex+1)%projects.length);
 $('#close').onclick=()=>detail.close();
 detail.onclick=e=>{if(e.target===detail) detail.close();};
-detail.onclose=syncMotion;
+detail.onclose=()=>{
+  document.documentElement.classList.remove('reading');
+  syncMotion();
+};
 
-// Draw the printable frame separately so preview changes never interrupt the hero.
-const ctx=poster.getContext('2d'),renderTarget=document.createElement('canvas');
-renderTarget.width=renderTarget.height=1080;
+// Keep the interactive preview light. Allocate a full-resolution print only on save.
 const grain=new Image(),twist=$('#twist'),shapes=$$('#shapes button'),colors=$$('#colors button');
-let shape=0,palette=0,printRenderer=null,printMesh,posterReady=false,posterFrame=0;
-function paintPoster(){
-  posterFrame=0;
-  if(!posterReady||!fields[palette].naturalWidth)return;
-  if(!printRenderer){
-    printMesh=sculptureMesh();
-    printRenderer=makeRenderer(renderTarget,printMesh);
-  }
-  const amount=Number(twist.value)/100;
-  printMesh.update(shape,amount*3.1,amount,0,palette);
-  printRenderer.paint();
-  ctx.drawImage(fields[palette],0,0,1080,1920);
-  ctx.drawImage(renderTarget,0,420);
+let shape=0,palette=0,posterFrame=0,posterReady=false;
+function renderPoster(target,pattern,color,angle){
+  const ctx=target.getContext('2d'), w=target.width, h=target.height;
+  ctx.drawImage(fields[color],0,0,w,h);
+  drawPrint(ctx,pattern,w/2,h/2,w,0,0,0,angle*Math.PI/180);
   if(grain.naturalWidth){
-    ctx.globalAlpha=.11;
+    ctx.save();
+    ctx.scale(w/1080,w/1080);
+    ctx.globalAlpha=.092;
     ctx.fillStyle=ctx.createPattern(grain,'repeat');
     ctx.fillRect(0,0,1080,1920);
-    ctx.globalAlpha=1;
+    ctx.restore();
   }
 }
 function requestPoster(){
-  if(!posterFrame)posterFrame=requestAnimationFrame(paintPoster);
+  if(!posterReady || posterFrame)return;
+  posterFrame=requestAnimationFrame(()=>{
+    posterFrame=0;
+    if(fields[palette].naturalWidth)renderPoster(poster,shape,palette,Number(twist.value));
+  });
 }
 function refresh(){
   [shapes,colors].forEach((options,k)=>options.forEach((option,i)=>{
@@ -282,7 +303,7 @@ function refresh(){
   }));
   $('.preview').style.backgroundImage='url('+fields[palette].src+')';
   requestPoster();
-  if(!paused)poster.animate([{transform:'rotate(-4deg) scale(.92)'},{transform:'rotate(0) scale(1)'}],{duration:430,easing:'cubic-bezier(.22,.8,.12,1)'});
+  if(!paused)poster.animate([{scale:'.974'},{scale:'1'}],{duration:320,easing:'cubic-bezier(.22,.8,.12,1)'});
 }
 const previewObserver=new IntersectionObserver(([entry])=>{
   if(entry.isIntersecting){
@@ -290,30 +311,35 @@ const previewObserver=new IntersectionObserver(([entry])=>{
     requestPoster();
     previewObserver.disconnect();
   }
-},{rootMargin:'500px'});
+},{rootMargin:'400px'});
 previewObserver.observe(poster);
 for(const asset of [grain,...fields])asset.addEventListener('load',requestPoster);
 grain.src='art/grain.png';
-renderTarget.addEventListener('repaint',requestPoster);
 shapes.forEach((button,i)=>button.onclick=()=>{shape=i;refresh();});
 colors.forEach((button,i)=>button.onclick=()=>{palette=i;refresh();});
-twist.oninput=requestPoster;
+twist.oninput=()=>{
+  twist.setAttribute('aria-valuetext',twist.value+' degrees');
+  requestPoster();
+};
 $('#shuffle').onclick=()=>{
   shape=(shape+1+Math.floor(Math.random()*2))%3;
   palette=(palette+1+Math.floor(Math.random()*2))%3;
-  twist.value=Math.floor(Math.random()*201)-100;
+  twist.value=Math.floor(Math.random()*361)-180;
+  twist.oninput();
   refresh();
 };
 $('#save').onclick=async()=>{
-  const save=$('#save');
+  const save=$('#save'), pattern=shape,color=palette,angle=Number(twist.value);
   save.disabled=true;
   try{
-    await Promise.all([fields[palette].decode(),grain.decode()]);
-    posterReady=true;
-    paintPoster();
-    const png=await new Promise(resolve=>poster.toBlob(resolve,'image/png'));
+    await Promise.all([fields[color].decode(),grain.decode()]);
+    const output=document.createElement('canvas');
+    output.width=1080;
+    output.height=1920;
+    renderPoster(output,pattern,color,angle);
+    const png=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
     const link=document.createElement('a');
-    link.download='chroma-'+shapes[shape].textContent.toLowerCase()+'.png';
+    link.download='chroma-'+shapes[pattern].textContent.toLowerCase()+'.png';
     link.href=URL.createObjectURL(png);
     document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
@@ -337,5 +363,6 @@ $('#copy').onclick=async()=>{
   timer=setTimeout(()=>$('#feedback').textContent='',3500);
 };
 
+fitCanvas();
 pause(motion.matches);
-lines.forEach(line=>wave(line,true));
+lines.forEach(reveal);

@@ -25,14 +25,14 @@
   </header>
   <div class="hero-content">
     <h1 aria-label="Chroma Studio"><span>Chroma</span> <span>Studio</span></h1>
-    <div class="stage"><canvas id="sculpture" aria-hidden="true" width="960" height="960"></canvas></div>
+    <div class="stage"><canvas id="print" aria-hidden="true" width="960" height="960"></canvas></div>
   </div>
   <div class="hero-foot">
-    <p>Independent art &amp; design studio<br> working across identity, motion and digital art.</p>
-    <div class="switcher" role="group" aria-label="Sculpture series">
-      <button class="scene" aria-pressed="true">Knot<i></i></button>
-      <button class="scene" aria-pressed="false">Ruffle<i></i></button>
-      <button class="scene" aria-pressed="false">Twist<i></i></button>
+    <p>Independent studio for visual identity,<br> motion design and digital art.</p>
+    <div class="switcher" role="group" aria-label="Moving prints">
+      <button class="scene" aria-pressed="true">Echo<i></i></button>
+      <button class="scene" aria-pressed="false">Drift<i></i></button>
+      <button class="scene" aria-pressed="false">Pulse<i></i></button>
       <button id="motion" aria-label="Pause motion">Pause</button>
     </div>
   </div>
@@ -56,7 +56,7 @@
       <span class="project-info"><span>Digital art</span><span>View project</span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
-      <span class="picture"><img width="1448" height="1086" src="art/melt.webp" alt="Sculptural pink fragrance bottle with a chrome cap" loading="lazy"></span>
+      <span class="picture"><img width="1448" height="1086" src="art/melt.webp" alt="Pink fragrance bottle with a chrome cap" loading="lazy"></span>
       <strong>Melt</strong>
       <span class="project-info"><span>Packaging &amp; art direction</span><span>View project</span></span>
     </button>
@@ -75,19 +75,19 @@
 <section class="section" id="playground">
   <div class="editor">
     <h2>Playground</h2>
-    <p>Choose a sculpture, turn it, and save a wallpaper for your phone.</p>
+    <p>Mix a pattern and palette, then save your print as a phone wallpaper.</p>
     <div class="settings">
-      <fieldset><legend>Shape</legend><div class="options" id="shapes">
-        <button aria-pressed="true">Knot</button><button aria-pressed="false">Ruffle</button><button aria-pressed="false">Twist</button>
+      <fieldset><legend>Pattern</legend><div class="options" id="shapes">
+        <button aria-pressed="true">Echo</button><button aria-pressed="false">Drift</button><button aria-pressed="false">Pulse</button>
       </div></fieldset>
       <fieldset><legend>Palette</legend><div class="options" id="colors">
         <button aria-label="Solar" aria-pressed="true"></button><button aria-label="Citrus" aria-pressed="false"></button><button aria-label="Candy" aria-pressed="false"></button>
       </div></fieldset>
-      <label for="twist">Rotation <input type="range" min="-100" max="100" value="0" id="twist"></label>
+      <label for="twist">Rotation <input type="range" min="-180" max="180" value="0" aria-valuetext="0 degrees" id="twist"></label>
     </div>
     <div class="actions"><button class="solid" id="save">Download wallpaper</button><button id="shuffle">Shuffle</button></div>
   </div>
-  <div class="preview"><canvas id="poster" width="1080" height="1920" aria-label="Custom wallpaper preview"></canvas></div>
+  <div class="preview"><canvas id="poster" width="630" height="1120" aria-label="Custom wallpaper preview"></canvas></div>
 </section>
 </main>
 <footer id="contact" class="section">
@@ -101,7 +101,7 @@
     <img id="cover" alt="">
     <div class="detail-info">
       <span id="discipline"></span>
-      <h2 id="title"></h2>
+      <h2 aria-live="polite" id="title"></h2>
       <p id="story"></p>
       <button id="more" class="solid">Next project</button>
     </div>
