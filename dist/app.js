@@ -5,6 +5,9 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const fields = $$('#fields img'), scenes = $$('.scene');
 const home = $('#home'), canvas = $('#print'), hero = canvas.getContext('2d');
 const toggle = $('#motion'), detail = $('#detail');
+const sheets = $$('.sheet'), surface = $('.hero-content');
+const artwork=$('.artwork');
+const tiles=$('#tiles'), streak=$('#streak');
 const lines = $$('h1 span'), mobile = matchMedia('(max-width:760px) and (max-aspect-ratio:6/5),(max-aspect-ratio:4/5),(max-width:540px)');
 const clamp = (v,min=0,max=1) => Math.max(min,Math.min(max,v));
 const smooth = p => p*p*(3-2*p);
@@ -12,9 +15,9 @@ const duration = 8400;
 const letters = $$('h1 path');
 const easeOut = 'cubic-bezier(.19,.82,.17,1)';
 let paused = motion.matches, visible = false, frame, last;
-let current = 0, elapsed = 0, seconds = 0, transition = 1;
+let current=0,elapsed=0,seconds=0,lastPaint=0;
 let aimX = 0, aimY = 0, x = 0, y = 0, drag = null;
-let previous = 0, snapshot = null;
+let turn;
 
 function reveal(el) {
   if(paused) return;
@@ -46,83 +49,56 @@ function typeset(entering=false){
   });
 }
 
-// The cut takes its shape from the print coming in.
-function aperture(mode,p,size){
-  const path=new Path2D(), c=size/2;
-  if(mode===1){
-    // Offset shutters, alternating from either edge.
-    for(let j=0;j<9;j++){
-      const w=size*smooth(clamp(p*1.42-j*.052));
-      path.rect(j%2?size-w:0,j*size/9,w,size/9);
-    }
-  }else if(mode===2){
-    for(let j=0;j<180;j++){
-      const angle=j*Math.PI/90;
-      const radius=size*.67*smooth(p)*(1+.14*Math.sin(7*angle-4*p));
-      path.lineTo(c+radius*Math.cos(angle),c+radius*Math.sin(angle));
-    }
-    path.closePath();
-  }else{
-    const edge=(1.5*smooth(p)-.25)*size;
-    path.moveTo(0,0);
-    path.lineTo(edge+size*.12,0);
-    path.bezierCurveTo(edge-size*.39,c,edge+size*.36,c,edge-size*.12,size);
-    path.lineTo(0,size);
-    path.closePath();
-  }
-  return path;
-}
-
 function paintHero(){
-  const size=canvas.width, mid=size/2;
-  hero.clearRect(0,0,size,size);
-  if(transition<1) {
-    const incoming=aperture(current,transition,size);
-    const outgoing=new Path2D(incoming);
-    outgoing.rect(0,0,size,size);
-    hero.save();
-    hero.clip(outgoing,'evenodd');
-    if(snapshot) hero.drawImage(snapshot,0,0,size,size);
-    else drawPrint(hero,previous,mid,mid,size,seconds,x,y);
-    hero.restore();
-    hero.save();
-    hero.clip(incoming);
-    drawPrint(hero,current,mid,mid,size,seconds,x,y);
-    hero.restore();
+  if(current===0){
+    inkField(hero,canvas.width,canvas.height,seconds,0,x,y);
   }else{
-    snapshot=null;
-    drawPrint(hero,current,mid,mid,size,seconds,x,y);
+    const sheet=current===1?tiles:streak;
+    const ctx=sheet.getContext('2d');
+    ctx.clearRect(0,0,sheet.width,sheet.height);
+    if(current===1)drawChecks(ctx,sheet.width,sheet.height,seconds+x,'#111015');
+    else drawStripes(ctx,sheet.width,sheet.height,seconds*.65+y,'#fd3c23');
   }
-  scenes[current].style.setProperty('--progress',elapsed/duration);
 }
 
 function fitCanvas(){
-  const side=Math.max(canvas.clientWidth,canvas.clientHeight);
-  const size=clamp(Math.round(side*clamp(devicePixelRatio,1.3,2)),440,1400);
-  if(size!==canvas.width){
-    canvas.width=canvas.height=size;
-    paintHero();
-  }
+  if(!home.clientWidth || !home.clientHeight)return;
+  const ratio=home.clientWidth/home.clientHeight;
+  const w=Math.round(Math.sqrt(36000*ratio));
+  canvas.width=w;
+  canvas.height=Math.round(w/ratio);
+  // Reserve the higher resolution layer for hard edges.
+  const target=Math.min(1536,Math.max(700,Math.round(home.clientWidth*1.45)));
+  streak.width=target;
+  streak.height=Math.min(1500,Math.round(target/ratio));
+  tiles.width=Math.min(1200,target);
+  tiles.height=Math.min(1100,streak.height);
+  paintHero();
 }
 
+// Both compositions remain visible while the paper edge crosses the screen.
 function chooseScene(i){
-  if(i===current) return;
-  if(transition<1 && !paused){
-    snapshot=document.createElement('canvas');
-    snapshot.width=snapshot.height=canvas.width;
-    snapshot.getContext('2d').drawImage(canvas,0,0);
-  }
-  previous=current;
+  if(i===current)return;
+  turn?.cancel();
+  const previous=current;
   current=i;
-  home.style.setProperty("--ink",inks[current]);
-  home.dataset.print=['echo','drift','pulse'][i];
-  transition=paused?1:0;
+  home.dataset.print=['heat','cut','press'][i];
   elapsed=0;
-  fields.forEach((image,k)=>{
-    image.classList.toggle('active',k===i);
+  sheets.forEach((sheet,k)=>{
+    sheet.classList.toggle('front',k===i);
+    sheet.classList.toggle('back',!paused && k===previous);
     scenes[k].setAttribute('aria-pressed',String(k===i));
     scenes[k].style.removeProperty('--progress');
   });
+  if(!paused){
+    const cuts=[
+      ['inset(0 0 100% 0)','inset(0 0 0% 0)'],
+      ['polygon(105% 0,125% 0,125% 100%,125% 100%)','polygon(-25% 0,125% 0,125% 100%,0% 100%)'],
+      ['inset(0 100% 0 0)','inset(0 0% 0 0)']
+    ];
+    turn=sheets[i].animate({clipPath:cuts[i]},{duration:750,easing:'cubic-bezier(.65,0,.18,1)'});
+    turn.onfinish=()=>sheets[previous].classList.remove('back');
+  }
   typeset();
   paintHero();
 }
@@ -130,14 +106,18 @@ function chooseScene(i){
 function tick(now){
   const dt=clamp(now-last,0,64);
   last=now;
-  seconds+=dt*.00089;
+  seconds+=dt*.00074;
   if(!drag)elapsed+=dt;
-  transition=clamp(transition+dt/940);
+
   const response=1-Math.exp(-dt/145);
   x+=(aimX-x)*response;
   y+=(aimY-y)*response;
   if(elapsed>=duration) chooseScene((current+1)%scenes.length);
-  else paintHero();
+  else if(now-lastPaint>=30){
+    paintHero();
+    lastPaint=now;
+    scenes[current].style.setProperty('--progress',elapsed/duration);
+  }
   frame=requestAnimationFrame(tick);
 }
 function syncMotion(){
@@ -152,8 +132,9 @@ function pause(value){
   document.documentElement.classList.toggle('paused',paused);
   toggle.setAttribute('aria-label',paused?'Play motion':'Pause motion');
   if(paused){
-    transition=1;
-    [...letters,canvas].forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
+    turn?.cancel();
+    sheets.forEach(sheet=>sheet.classList.remove('back'));
+    [...letters,$('.signature path')].forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   }
   paintHero();
   syncMotion();
@@ -162,8 +143,8 @@ function pause(value){
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
   syncMotion();
-}).observe(canvas);
-new ResizeObserver(fitCanvas).observe(canvas);
+}).observe(home);
+new ResizeObserver(fitCanvas).observe(home);
 document.addEventListener('visibilitychange',syncMotion);
 motion.addEventListener('change',()=>pause(motion.matches));
 toggle.onclick=()=>pause(!paused);
@@ -184,12 +165,12 @@ home.addEventListener('pointermove',e=>{
   aimY=clamp(e.clientY/innerHeight-.5,-.5,.5);
 });
 home.addEventListener('pointerleave',relax);
-canvas.onpointerdown=e=>{
-  if(!e.isPrimary)return;
+surface.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0)return;
   drag={x:e.clientX,y:e.clientY};
-  canvas.setPointerCapture(e.pointerId);
+  surface.setPointerCapture(e.pointerId);
 };
-canvas.onpointerup=e=>{
+surface.onpointerup=e=>{
   if(!drag || !e.isPrimary)return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(Math.hypot(dx,dy)<8)chooseScene((current+1)%3);
@@ -198,7 +179,7 @@ canvas.onpointerup=e=>{
   }
   relax();
 };
-canvas.onpointercancel=relax;
+surface.onpointercancel=relax;
 
 const menu=$('#menu'),nav=$('#nav');
 function setMenu(open){
@@ -252,17 +233,6 @@ projects.forEach((project,i)=>{
 });
 const poster=$('#poster'),contact=$('footer h2');
 const statement=$('.studio-copy p');
-const spectrum=$('.spectrum g');
-for(let k=0;k<24;k++){
-  const ellipse=document.createElementNS(spectrum.namespaceURI,'ellipse');
-  const a=k/23;
-  ellipse.setAttribute('cx',42+396*a);
-  ellipse.setAttribute('cy',75);
-  ellipse.setAttribute('rx',28);
-  ellipse.setAttribute('ry',55+16*Math.sin(2*a*Math.PI));
-  ellipse.style.animationDelay=(-a*3.4)+'s';
-  spectrum.append(ellipse);
-}
 const words=statement.textContent.split(' ').map(str=>{
   const word=document.createElement('span');
   word.className='word';
@@ -282,7 +252,7 @@ function scrollEffects(){
   const textTop=statement.getBoundingClientRect().top;
   const progress=paused?0:clamp(scrollY/home.offsetHeight);
   if(progress<1 || paused){
-    canvas.style.transform='rotate('+(progress*21)+'deg) scale('+(1+progress*.16)+')';
+    artwork.style.scale=1+progress*.16;
     lines.forEach((line,i)=>line.style.translate=(progress*(i?1:-1)*9)+'vw 0');
   }
   projects.forEach((project,i)=>{
@@ -298,7 +268,10 @@ function scrollEffects(){
     project.style.setProperty('--turn',dir*(enter*9-leave*6)+'deg');
     project.style.setProperty('--lift',enter*5-leave*7+'svh');
     project.style.setProperty('--size',1-enter*.14-leave*.08);
+    if(i===0||i===2)project.style.setProperty('--pen',smooth(clamp((pos-.08)*1.55)));
+    if(i===1)project.style.setProperty('--slice',enter*44+'%');
     if(i===2)project.style.setProperty('--iris',(76-60*smooth(clamp((pos-.12)*1.6)))+'%');
+    if(i===3)project.style.setProperty('--spill',enter*63+'%');
   });
   const lit=paused?1:clamp((viewport*.94-textTop)/(viewport*.42));
   words.forEach((word,i)=>word.classList.toggle('dim',i>=words.length*lit));
@@ -313,6 +286,9 @@ const onscreen=new IntersectionObserver(entries=>{
   entries.forEach(({target,isIntersecting})=>{
     target.classList.toggle('in-view',isIntersecting);
     if(target===contact && isIntersecting)reveal(target);
+    if(target.id==='studio' && isIntersecting && !paused){
+      $('.signature path').animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:1050,easing:easeOut});
+    }
   });
 });
 [home,...projects,$('#studio'),contact,$('footer')].forEach(el=>onscreen.observe(el));
@@ -330,7 +306,7 @@ function showProject(i) {
   const project=projects[i], image=project.querySelector('img');
   $('#cover').src=image.src;
   $('#cover').alt=image.alt;
-  $('#title').textContent=project.querySelector('strong').textContent;
+  $('#title').textContent=project.querySelector('strong').textContent.trim();
   $('#discipline').textContent=project.querySelector('.project-info span').textContent+' · Concept';
   $('#story').textContent=stories[i];
   if(!detail.open) detail.showModal();
@@ -358,38 +334,23 @@ const nameField=$('#name');
 function renderPoster(target,pattern,color,angle,label=nameField.value.trim()){
 
   const ctx=target.getContext('2d'), w=target.width, h=target.height;
-  ctx.drawImage(fields[color],0,0,w,h);
-  const wash=ctx.createLinearGradient(0,0,w,h);
-  wash.addColorStop(0,'#fffae6b5');
-  wash.addColorStop(.58,'#fffae619');
-  wash.addColorStop(1,'#fffae69a');
-  ctx.fillStyle=wash;
-  ctx.fillRect(0,0,w,h);
-  // A full-bleed crop on blank prints leaves more space for the clock.
-  const scale=label?1.19:1.66;
-  drawPrint(ctx,pattern,w*.5,h*(label ? .5 : .57),w*scale,0,0,0,angle*Math.PI/180,color);
+  drawPaper(ctx,w,h,0,pattern,color,angle*Math.PI/180);
   if(label){
-    const text=label.toUpperCase();
     ctx.save();
+    const text=label.toUpperCase();
+    ctx.translate(w/2,h/2);
     ctx.scale(w/1080,h/1920);
-    ctx.fillStyle=ctx.strokeStyle=inks[color];
+    ctx.rotate(-.076);
     ctx.font='260px Anton, Inter, sans-serif';
     const metrics=ctx.measureText(text);
     const width=Math.max(1,metrics.width);
     const height=Math.max(1,metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent);
-    const sx=Math.min(2.45,978/width),sy=Math.min(1.58,sx*1.87,345/height);
-    const x=(1080-width*sx)/2;
-    function imprint(y,outline){
-      ctx.save();
-      ctx.translate(x,y+metrics.actualBoundingBoxAscent*sy);
-      ctx.scale(sx,sy);
-      ctx.lineWidth=5/Math.sqrt(sx*sy);
-      if(outline)ctx.strokeText(text,0,0);
-      else ctx.fillText(text,0,0);
-      ctx.restore();
-    }
-    imprint(245-height*sy*.5,false);
-    imprint(1675-height*sy*.5,true);
+    const sx=Math.min(2.45,936/width),sy=Math.min(1.45,sx*1.9,320/height);
+    ctx.fillStyle=pattern?'#fff8ed':inks[color];
+    ctx.fillRect(-width*sx/2-34,-height*sy/2-33,width*sx+68,height*sy+66);
+    ctx.fillStyle=pattern?inks[color]:'#fff8ed';
+    ctx.scale(sx,sy);
+    ctx.fillText(text,-width/2,(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2);
     ctx.restore();
   }
   if(grain.naturalWidth){
@@ -405,7 +366,7 @@ function requestPoster(){
   if(!posterReady || posterFrame)return;
   posterFrame=requestAnimationFrame(()=>{
     posterFrame=0;
-    if(fields[palette].naturalWidth)renderPoster(poster,shape,palette,Number(twist.value));
+    renderPoster(poster,shape,palette,Number(twist.value));
   });
 }
 function refresh(){
@@ -424,7 +385,7 @@ const previewObserver=new IntersectionObserver(([entry])=>{
   }
 },{rootMargin:'400px'});
 previewObserver.observe(poster);
-for(const asset of [grain,...fields])asset.addEventListener('load',requestPoster);
+grain.addEventListener('load',requestPoster);
 grain.src='art/grain.png';
 shapes.forEach((button,i)=>button.onclick=()=>{shape=i;refresh();});
 colors.forEach((button,i)=>button.onclick=()=>{palette=i;refresh();});
@@ -460,7 +421,7 @@ $('#save').onclick=async()=>{
   const save=$('#save'), pattern=shape,color=palette,angle=Number(twist.value),label=nameField.value.trim();
   save.disabled=true;
   try{
-    await Promise.all([fields[color].decode(),grain.decode(),document.fonts.load('260px Anton')]);
+    await Promise.all([grain.decode(),document.fonts.load('260px Anton')]);
     const output=document.createElement('canvas');
     output.width=1080;
     output.height=1920;
@@ -494,7 +455,3 @@ $('#copy').onclick=async()=>{
 fitCanvas();
 pause(motion.matches);
 typeset(true);
-if(!paused)canvas.animate([
-  {scale:'.7',rotate:'-32deg'},
-  {scale:'1',rotate:'0deg'}
-],{duration:1150,easing:easeOut});

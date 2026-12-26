@@ -18,7 +18,7 @@ const film = (() => {
     }))
   }));
 
-  function draw(ctx,w,h,sec,images,papers,texture){
+  function draw(ctx,w,h,sec,images,texture){
     const shot=min(5,sceneAt(sec));
     const t=(sec-cuts[shot])/(cuts[shot+1]-cuts[shot]);
     const tall=w/h<.93, side=min(w,h);
@@ -50,24 +50,14 @@ const film = (() => {
       }
       ctx.restore();
     }
-    function gradient(i){
-      fill(cream);
-      const z=.1*t;
-      ctx.drawImage(papers[i],-z*w,-z*h,w*(1+2*z),h*(1+2*z));
-    }
     function cover(){
-      gradient(0);
-      const grow=glide(t*3.6);
-      const size=side*(.55+.42*grow);
-      local(w*.5,h*.5,0,()=>{
-        if(!tall)ctx.scale(min(w/h*.74,1.56),.51);
-        drawPrint(ctx,0,0,0,tall?min(size,h*.42):size,t*5,0,0,t*.65);
-      });
+      drawPaper(ctx,w,h,t*4.2);
       logo.forEach(({letters,width},line)=>{
         const direction=line?1:-1;
-        const cap=h*(tall ? .134 : .187);
-        const span=w*(tall ? .92 : .8);
-        local(w*.5-span*.5,h*(line ? .805 : .195)-cap*.5,0,()=>{
+        const cap=h*(tall ? .14 : .242);
+        const span=w*(line ? .76 : .865);
+        local(w*(line ? .52 : .48)-span*.5,h*.5+(line ? .018*cap : -1.018*cap),0,()=>{
+          ctx.transform(1,0,-.105,1,.052*cap,0);
           ctx.scale(span/width,cap/166);
           ctx.fillStyle=ink;
           letters.forEach(({outline,offset},index)=>{
@@ -162,15 +152,16 @@ const film = (() => {
       });
     }
     function finish(){
-      gradient(1);
-      const bounce=glide(t*3);
-      const span=tall ? .148 : .21;
-      local(w/2,h/2,0,()=>{
-        if(!tall)ctx.scale(min(w/h*.72,1.5),.46);
-        drawPrint(ctx,1,0,0,min(side,h*(tall ? .41 : .88))*(1+.06*sin(t*3)),t*6,0,0,t*.4);
+      drawPaper(ctx,w,h,t*4,1,1,.15*t);
+      const bounce=glide(t*3.3);
+      const cap=min(h*.25,w*.235);
+      ['MAKE IT','YOURS'].forEach((word,i)=>{
+        const dir=i?1:-1;
+        local(w*(.5+dir*.94*(1-bounce)),h*.5+dir*.615*cap,-dir*.065,()=>{
+          fill(i?blue:cream,-w*.473,-cap*.61,w*.946,cap*1.22);
+          type(word,0,0,w*.9,cap,i?cream:ink);
+        });
       });
-      type('MAKE IT',w*(.5-.55*(1-bounce)),h*.187,w*.89,span*h,ink);
-      type('YOURS',w*(.5+.55*(1-bounce)),h*.806,w*.89,span*h,ink);
     }
     ctx.save();
     [cover,phase,offgrid,bloom,melt,finish][shot]();

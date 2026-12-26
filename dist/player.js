@@ -29,7 +29,7 @@
     track[index].style.setProperty('--fill',(position-cuts[index])/(cuts[index+1]-cuts[index]));
     const stamp='0:'+String(Math.floor(position)).padStart(2,'0')+' / 0:24';
     if($('#time').textContent!==stamp)$('#time').textContent=stamp;
-    film.draw(ctx,screen.width,screen.height,position,images,fields,texture);
+    film.draw(ctx,screen.width,screen.height,position,images,texture);
   }
   function resize(){
     if(!reel.open)return;
@@ -82,7 +82,7 @@
     ctx.fillStyle='#100d11';ctx.fillRect(0,0,screen.width,screen.height);
     try{
       images.forEach(img=>img.loading='eager');
-      await Promise.all([...images,...fields,grain].map(img=>img.decode()).concat([
+      await Promise.all([...images,grain].map(img=>img.decode()).concat([
         document.fonts.load('160px Anton'),document.fonts.load('italic 160px Instrument')
       ]));
       if(token!==run || !reel.open)return;

@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://chroma-studio-six.vercel.app/art/chroma.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Custom Chroma Studio lettering and a woven spectrum of ink on grainy peach paper.">
+<meta property="og:image:alt" content="Chroma Studio lettering, hand-drawn marks and a glowing field of orange and magenta.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,8 +25,38 @@
 </head>
 <body>
 <main>
-<section id="home" aria-label="Chroma Studio">
-  <div id="fields" aria-hidden="true"><img class="active" src="art/screen0.webp" alt=""><img src="art/screen1.webp" alt=""><img src="art/screen2.webp" alt=""></div>
+<section id="home" data-print="heat" aria-label="Chroma Studio">
+  <div id="fields" hidden><img class="active" src="art/screen0.webp" alt=""><img src="art/screen1.webp" alt=""><img src="art/screen2.webp" alt=""></div>
+  <div class="artwork" aria-hidden="true">
+    <div class="sheet heat front">
+      <canvas id="print" width="240" height="160"></canvas>
+      <svg class="rush" viewBox="0 0 470 470" fill="none">
+        <path d="M-45 386 C97 328 306 64 276 49 C228 17 -10 362 46 375 C108 390 345 75 325 67 C278 45 29 496 134 439 C209 399 373 113 367 110 Q354 104 271 300 Q351 221 435 215" pathLength="1"/>
+      </svg>
+      <svg class="chalk" viewBox="0 0 500 332" fill="none">
+        <path pathLength="1" d="M89 265 Q64 241 141 176 C336 14 443 -22 408 27 C375 70 68 231 40 183 C13 139 389 64 351 113 C306 171 69 351 77 311 C88 265 443 96 536 147"/>
+      </svg>
+      <svg class="flare" viewBox="0 0 440 460">
+        <defs><radialGradient id="flare-ink" cx=".46" cy=".54">
+          <stop stop-color="#f4ff26"/><stop offset=".14" stop-color="#e8ff46"/><stop offset=".34" stop-color="#12f4f6"/>
+          <stop offset=".63" stop-color="#4045ff"/><stop offset=".95" stop-color="#3403fb"/>
+        </radialGradient></defs>
+        <path fill="url(#flare-ink)" d="M-18 477 Q175 257 21 347 Q157 237 -12 261 Q143 213 29 155 Q176 200 136 48 Q194 186 245 -35 Q219 165 400 -50 Q268 133 431 51 Q297 168 457 141 Q307 187 478 260 Q289 218 383 314 Q235 229 269 450 Q210 265 120 469 Q172 284 -18 477Z"/>
+      </svg>
+    </div>
+    <div class="sheet cut">
+      <div class="bloom-print"></div>
+      <div class="checks"><canvas id="tiles" width="960" height="760"></canvas></div>
+      <svg class="scrawl" viewBox="0 0 670 120" fill="none">
+        <path pathLength="1" d="M-32 70C82 43 268 5 485 12C457 21 103 79 153 78C219 75 511 47 698 66Q548 60 370 113"/>
+      </svg>
+    </div>
+    <div class="sheet press">
+      <canvas id="streak" width="1200" height="900"></canvas>
+      <div class="contact-sheet"></div>
+      <div class="contact-sheet"></div>
+    </div>
+  </div>
   <header>
     <a class="brand" href="#home" aria-label="Chroma home"><svg aria-hidden="true" viewBox="0 0 55 44" fill="none" stroke="currentColor" stroke-width="4.4">
         <g transform="rotate(32 27.5 22)">
@@ -43,7 +73,7 @@
   <div class="hero-content">
     <div class="lockup">
       <h1 aria-label="Chroma Studio">
-        <span class="line"><svg aria-hidden="true" viewBox="0 0 850 166" fill="currentColor" fill-rule="evenodd">
+        <span class="line"><svg aria-hidden="true" viewBox="0 0 850 166" preserveAspectRatio="none" fill="currentColor" fill-rule="evenodd">
           <g transform="translate(0)"><path d="M164 69H118C115 53 104 43 86 43C62 43 49 60 49 83S62 123 86 123Q112 123 118 97H164C159 139 129 166 85 166C34 166 1 131 1 83S34 0 85 0C129 0 159 27 164 69Z"/></g>
           <g transform="translate(168)"><path d="M0 3H43V60Q55 40 81 40C111 40 126 59 126 90V163H83V99Q83 78 64 78C50 78 43 88 43 103V163H0Z"/></g>
           <g transform="translate(298)"><path d="M0 43H41V66Q51 39 74 41V81C58 82 43 91 43 115V163H0Z"/></g>
@@ -51,7 +81,7 @@
           <g transform="translate(514)"><path d="M0 43H42V60C50 47 62 40 79 40Q105 40 115 62Q128 40 156 40C185 40 200 59 200 89V163H157V96Q157 78 141 78Q122 78 122 101V163H79V96Q79 78 63 78Q43 78 43 101V163H0Z"/></g>
           <g transform="translate(718)"><path d="M132 43V163H90V149Q78 166 54 166C23 166 0 139 0 103S23 40 54 40Q78 40 90 57V43ZM67 77C53 77 43 88 43 103S53 129 67 129S91 118 91 103S81 77 67 77Z"/></g>
         </svg></span>
-        <span class="line"><svg aria-hidden="true" viewBox="0 0 694 166" fill="currentColor" fill-rule="evenodd">
+        <span class="line"><svg aria-hidden="true" viewBox="0 0 694 166" preserveAspectRatio="none" fill="currentColor" fill-rule="evenodd">
           <g transform="translate(0)"><path d="M2 111H48Q50 130 77 130Q99 130 99 118C99 93 6 117 6 52C6 20 34 0 74 0C114 0 141 18 143 54H98Q96 36 73 36Q52 36 52 48C52 73 146 49 146 114C146 147 118 166 75 166C32 166 4 149 2 111Z"/></g>
           <g transform="translate(144)"><path d="M0 43H20V10H63V43H93V77H63V112Q63 127 78 127H93V163H65Q20 163 20 119V77H0Z"/></g>
           <g transform="translate(241)"><path d="M0 43H43V107Q43 128 62 128C76 128 83 118 83 103V43H126V163H84V146Q71 166 45 166C15 166 0 147 0 116Z"/></g>
@@ -62,7 +92,6 @@
       </h1>
       <p>Independent studio for visual identity,<br>motion design and digital art.</p>
     </div>
-    <div class="stage"><canvas id="print" aria-hidden="true" width="960" height="960"></canvas></div>
   </div>
   <div class="hero-foot">
     <button id="watch" aria-haspopup="dialog" aria-label="Play studio reel, 24 seconds">
@@ -70,10 +99,10 @@
       <span>Play reel <small>00:24</small></span>
     </button>
     <a class="explore" href="#work">Scroll to explore <svg aria-hidden="true" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 1V21M1.5 13.5L9 21L16.5 13.5"/></svg></a>
-    <div class="switcher" role="group" aria-label="Moving prints">
-      <button class="scene" aria-pressed="true">Echo<i></i></button>
-      <button class="scene" aria-pressed="false">Drift<i></i></button>
-      <button class="scene" aria-pressed="false">Pulse<i></i></button>
+    <div class="switcher" role="group" aria-label="Poster series">
+      <button class="scene" aria-pressed="true">Heat<i></i></button>
+      <button class="scene" aria-pressed="false">Cut<i></i></button>
+      <button class="scene" aria-pressed="false">Press<i></i></button>
       <button id="motion" aria-label="Pause motion"></button>
     </div>
   </div>
@@ -82,7 +111,9 @@
   <div class="projects">
     <button class="project" aria-haspopup="dialog">
       <span class="picture"><img width="1448" height="1086" src="art/phase.webp" alt="Orange and black record sleeve with a motion-blurred portrait" fetchpriority="low"></span>
-      <strong>Phase</strong>
+      <strong>Phase<svg class="circled" viewBox="0 0 620 290" fill="none" aria-hidden="true" preserveAspectRatio="none">
+        <path pathLength="1" d="M523 26C435 0 89 21 22 153C-30 268 213 300 430 242C727 164 627 -53 206 43C138 58 82 87 60 102"/>
+      </svg></strong>
       <span class="project-info"><span>Album artwork</span><span>View project <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20"/></svg></span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
@@ -92,6 +123,10 @@
     </button>
     <button class="project" aria-haspopup="dialog">
       <span class="picture"><img width="1448" height="1086" src="art/bloom.webp" alt="Translucent blue poppy with glowing petals" fetchpriority="low"></span>
+      <svg class="orbit" viewBox="0 0 800 320" fill="none" aria-hidden="true">
+        <path pathLength="1" d="M620 197C737 139 817 56 769 28C662 -37 149 108 36 233C-72 358 382 330 666 173"/>
+        <circle cx="117" cy="168" r="6" fill="#fff7df"/>
+      </svg>
       <strong><span>After</span><span>bloom</span></strong>
       <span class="project-info"><span>Digital art</span><span>View project <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20"/></svg></span></span>
     </button>
@@ -105,13 +140,8 @@
 <section id="studio" class="section">
   <div class="studio-type">
     <h2>The <em>studio</em></h2>
-    <svg class="spectrum" aria-hidden="true" viewBox="0 0 480 150" fill="none" stroke-width="5">
-      <defs>
-        <linearGradient id="split">
-          <stop stop-color="#ff4821"/><stop offset=".55" stop-color="#ff64cb"/><stop offset="1" stop-color="#ab8aff"/>
-        </linearGradient>
-      </defs>
-      <g stroke="url(#split)"></g>
+    <svg class="signature" aria-hidden="true" viewBox="0 0 580 190" fill="none">
+      <path pathLength="1" d="M-42 164 C40 129 206 -23 226 17 C244 49 87 167 52 152 C21 137 324 8 332 27 C343 54 156 158 162 164 C173 177 396 52 408 61 C426 74 334 114 345 127 C352 136 467 62 571 107"/>
     </svg>
   </div>
   <div class="studio-copy">
@@ -129,7 +159,7 @@
     <div class="settings">
       <label class="name-label" for="name">Your text <input id="name" type="text" maxlength="18" placeholder="Add a name or phrase" autocomplete="off" spellcheck="false"></label>
       <fieldset><legend>Pattern</legend><div class="options" id="shapes">
-        <button aria-pressed="true">Echo</button><button aria-pressed="false">Drift</button><button aria-pressed="false">Pulse</button>
+        <button aria-pressed="true">Heat</button><button aria-pressed="false">Check</button><button aria-pressed="false">Wave</button>
       </div></fieldset>
       <fieldset><legend>Palette</legend><div class="options" id="colors">
         <button aria-label="Solar" title="Solar" aria-pressed="true"></button><button aria-label="Citrus" title="Citrus" aria-pressed="false"></button><button aria-label="Candy" title="Candy" aria-pressed="false"></button>
