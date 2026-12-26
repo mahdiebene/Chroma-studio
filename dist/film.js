@@ -9,6 +9,14 @@ const film = (() => {
   const ease=t=>unit(t)**2*(3-2*unit(t));
   const sceneAt=sec=>cuts.slice(1).filter(c=>sec>=c).length;
   const widths=new Map();
+  // Reuse the actual outlines in the masthead for the opening titles.
+  const logo=[...document.querySelectorAll('h1 svg')].map(svg=>({
+    width:svg.viewBox.baseVal.width,
+    letters:[...svg.querySelectorAll('path')].map(path=>({
+      outline:new Path2D(path.getAttribute('d')),
+      offset:path.parentNode.transform.baseVal.getItem(0).matrix.e
+    }))
+  }));
 
   function draw(ctx,w,h,sec,images,papers,texture){
     const shot=min(5,sceneAt(sec));
@@ -55,10 +63,19 @@ const film = (() => {
         if(!tall)ctx.scale(min(w/h*.74,1.56),.51);
         drawPrint(ctx,0,0,0,tall?min(size,h*.42):size,t*5,0,0,t*.65);
       });
-      const offset=w*(1-grow);
-      const cap=tall ? .155 : .18;
-      type('CHROMA',w*.5-offset,h*(tall ? .211 : .191),w*(tall ? .91 : .78),h*cap,ink);
-      type('STUDIO',w*.5+offset,h*(tall ? .789 : .809),w*(tall ? .91 : .78),h*cap,ink);
+      logo.forEach(({letters,width},line)=>{
+        const direction=line?1:-1;
+        const cap=h*(tall ? .134 : .187);
+        const span=w*(tall ? .92 : .8);
+        local(w*.5-span*.5,h*(line ? .805 : .195)-cap*.5,0,()=>{
+          ctx.scale(span/width,cap/166);
+          ctx.fillStyle=ink;
+          letters.forEach(({outline,offset},index)=>{
+            const lift=glide(4.9*t-.12*index-.12*line);
+            local(offset,direction*(1-lift)*460,0,()=>ctx.fill(outline,'evenodd'));
+          });
+        });
+      });
       // Invert a moving slice through the ink.
       ctx.save();
       ctx.globalCompositeOperation='difference';

@@ -8,8 +8,9 @@ const toggle = $('#motion'), detail = $('#detail');
 const lines = $$('h1 span'), mobile = matchMedia('(max-width:760px) and (max-aspect-ratio:6/5),(max-aspect-ratio:4/5),(max-width:540px)');
 const clamp = (v,min=0,max=1) => Math.max(min,Math.min(max,v));
 const smooth = p => p*p*(3-2*p);
-const duration = 10000;
-const inks=['#100d11','#12249d','#760233'];
+const duration = 8400;
+const letters = $$('h1 path');
+const easeOut = 'cubic-bezier(.19,.82,.17,1)';
 let paused = motion.matches, visible = false, frame, last;
 let current = 0, elapsed = 0, seconds = 0, transition = 1;
 let aimX = 0, aimY = 0, x = 0, y = 0, drag = null;
@@ -23,39 +24,81 @@ function reveal(el) {
   ], {duration:830,easing:'cubic-bezier(.2,.74,.18,1)'});
 }
 
+// A quick wave on the baseline connects a change in the print to the lettering.
+function typeset(entering=false){
+  if(paused) return;
+  letters.forEach((path,i)=>{
+    path.getAnimations().forEach(a=>a.cancel());
+    const sign=i<6?-1:1;
+    const frames=entering ? [
+      {transform:'translateY('+(sign*19)+'%) scaleY(.54)'},
+      {transform:'translateY(0) scaleY(1)'}
+    ] : [
+      {transform:'none'},
+      {transform:'translateY('+(sign*5)+'%) scaleY(.83)',offset:.4},
+      {transform:'none'}
+    ];
+    path.animate(frames,{
+      duration:entering?800:510,
+      delay:(i%6)*42+Math.floor(i/6)*68,
+      easing:entering?easeOut:'cubic-bezier(.48,0,.24,1)',fill:'backwards'
+    });
+  });
+}
+
+// The cut takes its shape from the print coming in.
+function aperture(mode,p,size){
+  const path=new Path2D(), c=size/2;
+  if(mode===1){
+    // Offset shutters, alternating from either edge.
+    for(let j=0;j<9;j++){
+      const w=size*smooth(clamp(p*1.42-j*.052));
+      path.rect(j%2?size-w:0,j*size/9,w,size/9);
+    }
+  }else if(mode===2){
+    for(let j=0;j<180;j++){
+      const angle=j*Math.PI/90;
+      const radius=size*.67*smooth(p)*(1+.14*Math.sin(7*angle-4*p));
+      path.lineTo(c+radius*Math.cos(angle),c+radius*Math.sin(angle));
+    }
+    path.closePath();
+  }else{
+    const edge=(1.5*smooth(p)-.25)*size;
+    path.moveTo(0,0);
+    path.lineTo(edge+size*.12,0);
+    path.bezierCurveTo(edge-size*.39,c,edge+size*.36,c,edge-size*.12,size);
+    path.lineTo(0,size);
+    path.closePath();
+  }
+  return path;
+}
+
 function paintHero(){
   const size=canvas.width, mid=size/2;
   hero.clearRect(0,0,size,size);
   if(transition<1) {
-    // Sweep a curved edge across the print. Keep both patterns moving through the wipe.
-    const edge=(1.5*smooth(transition)-.25)*size;
-    for(let side=0;side<2;side++){
-      hero.save();
-      const outside=side?0:size;
-      hero.beginPath();
-      hero.moveTo(outside,0);
-      hero.lineTo(edge+size*.12,0);
-      hero.bezierCurveTo(edge-size*.39,mid,edge+size*.36,mid,edge-size*.12,size);
-      hero.lineTo(outside,size);
-      hero.closePath();
-      hero.clip();
-      if(!side && snapshot) hero.drawImage(snapshot,0,0,size,size);
-      else {
-        const mode=side?current:previous;
-        drawPrint(hero,mode,mid,mid,size,seconds,x,y,0,inks[mode]);
-      }
-      hero.restore();
-    }
+    const incoming=aperture(current,transition,size);
+    const outgoing=new Path2D(incoming);
+    outgoing.rect(0,0,size,size);
+    hero.save();
+    hero.clip(outgoing,'evenodd');
+    if(snapshot) hero.drawImage(snapshot,0,0,size,size);
+    else drawPrint(hero,previous,mid,mid,size,seconds,x,y);
+    hero.restore();
+    hero.save();
+    hero.clip(incoming);
+    drawPrint(hero,current,mid,mid,size,seconds,x,y);
+    hero.restore();
   }else{
     snapshot=null;
-    drawPrint(hero,current,mid,mid,size,seconds,x,y,0,inks[current]);
+    drawPrint(hero,current,mid,mid,size,seconds,x,y);
   }
   scenes[current].style.setProperty('--progress',elapsed/duration);
 }
 
 function fitCanvas(){
-  const side=Math.min(canvas.clientWidth,canvas.clientHeight);
-  const size=clamp(Math.round(side*Math.min(devicePixelRatio,2)),320,1152);
+  const side=Math.max(canvas.clientWidth,canvas.clientHeight);
+  const size=clamp(Math.round(side*clamp(devicePixelRatio,1.3,2)),440,1400);
   if(size!==canvas.width){
     canvas.width=canvas.height=size;
     paintHero();
@@ -72,6 +115,7 @@ function chooseScene(i){
   previous=current;
   current=i;
   home.style.setProperty("--ink",inks[current]);
+  home.dataset.print=['echo','drift','pulse'][i];
   transition=paused?1:0;
   elapsed=0;
   fields.forEach((image,k)=>{
@@ -79,16 +123,7 @@ function chooseScene(i){
     scenes[k].setAttribute('aria-pressed',String(k===i));
     scenes[k].style.removeProperty('--progress');
   });
-  if(!paused){
-    lines.forEach((line,n)=>{
-      line.getAnimations().forEach(a=>a.cancel());
-      line.animate([
-        {transform:'none'},
-        {transform:'translateX('+(n?-1:1)*1.15+'vw) skewX(-6deg)',offset:.43},
-        {transform:'none'}
-      ],{duration:920,delay:65*n,easing:'cubic-bezier(.42,0,.22,1)'});
-    });
-  }
+  typeset();
   paintHero();
 }
 
@@ -115,11 +150,10 @@ function syncMotion(){
 function pause(value){
   paused=value;
   document.documentElement.classList.toggle('paused',paused);
-  toggle.textContent=paused?'Play':'Pause';
-  toggle.setAttribute('aria-label',toggle.textContent+' motion');
+  toggle.setAttribute('aria-label',paused?'Play motion':'Pause motion');
   if(paused){
     transition=1;
-    lines.forEach(line=>line.getAnimations().forEach(a=>a.cancel()));
+    [...letters,canvas].forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   }
   paintHero();
   syncMotion();
@@ -158,7 +192,8 @@ canvas.onpointerdown=e=>{
 canvas.onpointerup=e=>{
   if(!drag || !e.isPrimary)return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
-  if(Math.abs(dx)>38 && Math.abs(dx)>Math.abs(dy)*1.4){
+  if(Math.hypot(dx,dy)<8)chooseScene((current+1)%3);
+  else if(Math.abs(dx)>38 && Math.abs(dx)>Math.abs(dy)*1.4){
     chooseScene((current+(dx>0?2:1))%3);
   }
   relax();
@@ -190,7 +225,23 @@ projects.forEach((project,i)=>{
   const layer=document.createElement('span');
   layer.className='print-layer';
   layer.setAttribute('aria-hidden','true');
-  if(i===1 || i===3){
+  if(i===0){
+    // One set of tapered Bézier bands, composited as a single moving layer.
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 1400 400');
+    svg.setAttribute('preserveAspectRatio','none');
+    for(let j=0;j<15;j++){
+      const stripe=document.createElementNS(svg.namespaceURI,'path');
+      const edge=k=>{
+        const a=k/30;
+        return [20+290*a,310+90*a,-120+530*a,134+140*a,412-98*a,-42+378*a,40+320*a];
+      };
+      const [u,v,w,x,y,z,t]=edge(2*j), [a,b,c,d,e,f,g]=edge(2*j+1);
+      stripe.setAttribute('d',`M0 ${u} C320 ${v} 470 ${w} 700 ${x} C930 ${y} 1030 ${z} 1400 ${t} L1400 ${g} C1030 ${f} 930 ${e} 700 ${d} C470 ${c} 320 ${b} 0 ${a}Z`);
+      svg.append(stripe);
+    }
+    layer.append(svg);
+  }else if(i===1 || i===3){
     for(let k=0;k<6;k++){
       const row=document.createElement('span');
       row.textContent=(project.querySelector('strong').textContent+' ').repeat(4);
@@ -201,6 +252,17 @@ projects.forEach((project,i)=>{
 });
 const poster=$('#poster'),contact=$('footer h2');
 const statement=$('.studio-copy p');
+const spectrum=$('.spectrum g');
+for(let k=0;k<24;k++){
+  const ellipse=document.createElementNS(spectrum.namespaceURI,'ellipse');
+  const a=k/23;
+  ellipse.setAttribute('cx',42+396*a);
+  ellipse.setAttribute('cy',75);
+  ellipse.setAttribute('rx',28);
+  ellipse.setAttribute('ry',55+16*Math.sin(2*a*Math.PI));
+  ellipse.style.animationDelay=(-a*3.4)+'s';
+  spectrum.append(ellipse);
+}
 const words=statement.textContent.split(' ').map(str=>{
   const word=document.createElement('span');
   word.className='word';
@@ -220,7 +282,7 @@ function scrollEffects(){
   const textTop=statement.getBoundingClientRect().top;
   const progress=paused?0:clamp(scrollY/home.offsetHeight);
   if(progress<1 || paused){
-    canvas.style.transform='rotate('+(progress*12)+'deg) scale('+(1+progress*.09)+')';
+    canvas.style.transform='rotate('+(progress*21)+'deg) scale('+(1+progress*.16)+')';
     lines.forEach((line,i)=>line.style.translate=(progress*(i?1:-1)*9)+'vw 0');
   }
   projects.forEach((project,i)=>{
@@ -236,6 +298,7 @@ function scrollEffects(){
     project.style.setProperty('--turn',dir*(enter*9-leave*6)+'deg');
     project.style.setProperty('--lift',enter*5-leave*7+'svh');
     project.style.setProperty('--size',1-enter*.14-leave*.08);
+    if(i===2)project.style.setProperty('--iris',(76-60*smooth(clamp((pos-.12)*1.6)))+'%');
   });
   const lit=paused?1:clamp((viewport*.94-textTop)/(viewport*.42));
   words.forEach((word,i)=>word.classList.toggle('dim',i>=words.length*lit));
@@ -263,6 +326,7 @@ const stories = [
 let projectIndex=0;
 function showProject(i) {
   projectIndex=i;
+  detail.dataset.project=['phase','offgrid','bloom','melt'][i];
   const project=projects[i], image=project.querySelector('img');
   $('#cover').src=image.src;
   $('#cover').alt=image.alt;
@@ -295,7 +359,15 @@ function renderPoster(target,pattern,color,angle,label=nameField.value.trim()){
 
   const ctx=target.getContext('2d'), w=target.width, h=target.height;
   ctx.drawImage(fields[color],0,0,w,h);
-  drawPrint(ctx,pattern,w/2,h/2,w*1.04,0,0,0,angle*Math.PI/180,inks[color]);
+  const wash=ctx.createLinearGradient(0,0,w,h);
+  wash.addColorStop(0,'#fffae6b5');
+  wash.addColorStop(.58,'#fffae619');
+  wash.addColorStop(1,'#fffae69a');
+  ctx.fillStyle=wash;
+  ctx.fillRect(0,0,w,h);
+  // A full-bleed crop on blank prints leaves more space for the clock.
+  const scale=label?1.19:1.66;
+  drawPrint(ctx,pattern,w*.5,h*(label ? .5 : .57),w*scale,0,0,0,angle*Math.PI/180,color);
   if(label){
     const text=label.toUpperCase();
     ctx.save();
@@ -363,6 +435,20 @@ twist.oninput=()=>{
   twist.setAttribute('aria-valuetext',twist.value+' degrees');
   requestPoster();
 };
+// Drag horizontally on the paper. Vertical gestures keep scrolling the page.
+let rotationStart;
+poster.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  rotationStart={x:e.clientX,angle:Number(twist.value)};
+  poster.setPointerCapture(e.pointerId);
+};
+poster.onpointermove=e=>{
+  if(!rotationStart || !e.isPrimary)return;
+  const diff=360*(e.clientX-rotationStart.x)/poster.offsetWidth;
+  twist.value=Math.round(((rotationStart.angle+diff+180)%360+360)%360-180);
+  twist.oninput();
+};
+poster.onlostpointercapture=()=>{rotationStart=null;};
 $('#shuffle').onclick=()=>{
   shape=(shape+1+Math.floor(Math.random()*2))%3;
   palette=(palette+1+Math.floor(Math.random()*2))%3;
@@ -407,4 +493,8 @@ $('#copy').onclick=async()=>{
 
 fitCanvas();
 pause(motion.matches);
-lines.forEach(reveal);
+typeset(true);
+if(!paused)canvas.animate([
+  {scale:'.7',rotate:'-32deg'},
+  {scale:'1',rotate:'0deg'}
+],{duration:1150,easing:easeOut});
