@@ -52,8 +52,8 @@ h1 span+span{z-index:2}
 #motion{min-width:3.4em;padding:.65em 0;text-align:right;margin-left:.6em;text-decoration:underline}
 .scene[aria-pressed=true]{font-weight:780}
 .paused .scene[aria-pressed=true] i:before{transform:scaleX(1)}
-.paused #fields,.paused .band h2,.paused #studio h2,.paused footer,
-#home:not(.in-view) #fields,.band:not(.in-view) h2,#studio:not(.in-view) h2,footer:not(.in-view),.project:not(.in-view) .print-layer{animation-play-state:paused!important}
+.paused #fields,.paused #studio h2,.paused footer,
+#home:not(.in-view) #fields,#studio:not(.in-view) h2,footer:not(.in-view),.project:not(.in-view) .print-layer{animation-play-state:paused!important}
 .paused #fields img{transition:none}
 /* A sequence of edge-to-edge moving posters. */
 .projects{position:relative}
@@ -200,8 +200,6 @@ html.reading{overflow:hidden}
   .switcher{gap:1rem;font-size:.93rem}
   .scene{flex:1;width:auto}
   #motion{margin-left:0}
-  .band{padding:1.3rem 0}
-  .band h2{font-size:14vw}
   .project{height:max(560px,96svh)}
   .project-info{font-size:clamp(.9rem,3.8vw,1.2rem);bottom:4%;letter-spacing:-.035em}
   .project:first-child strong{top:7%;font-size:min(39vw,28svh);left:0;right:0}

@@ -185,12 +185,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && nav.classList.contains('open')){setMenu(false);menu.focus();}
 });
 
-const band=$('.band'), projects=$$('.project'), stack=$('.projects');
-for(let i=0;i<5;i++){
-  const copy=band.firstElementChild.cloneNode(true);
-  copy.setAttribute('aria-hidden','true');
-  band.append(copy);
-}
+const projects=$$('.project'), stack=$('.projects');
 projects.forEach((project,i)=>{
   const layer=document.createElement('span');
   layer.className='print-layer';
@@ -257,7 +252,7 @@ const onscreen=new IntersectionObserver(entries=>{
     if(target===contact && isIntersecting)reveal(target);
   });
 });
-[home,band,...projects,$('#studio'),contact,$('footer')].forEach(el=>onscreen.observe(el));
+[home,...projects,$('#studio'),contact,$('footer')].forEach(el=>onscreen.observe(el));
 
 const stories = [
   'A record sleeve built around the instant a beat slips out of sync. The portrait drags across the cover while the title stays perfectly still. The orange label carries that streak of color onto the turntable.',
