@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chroma Studio — Independent Art & Design</title>
+<meta name="description" content="Explore Chroma Studio’s visual identities, album artwork and digital experiments, then make your own generative wallpaper.">
+<link rel="icon" href="mark.svg">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="art/mesh0.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script defer src="art.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<main>
+<section id="home" aria-label="Chroma Studio">
+  <div id="fields" aria-hidden="true"><img class="active" src="art/mesh0.webp" alt=""><img src="art/mesh1.webp" alt=""><img src="art/mesh2.webp" alt=""></div>
+  <header>
+    <a class="brand" href="#home"><img src="mark.svg" alt="" width="38" height="38">Chroma</a>
+    <nav id="nav" aria-label="Main"><a href="#work">Work</a><a href="#studio">Studio</a><a href="#playground">Playground</a></nav>
+    <a class="pill talk" href="#contact">Let’s talk</a>
+    <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+  </header>
+  <div class="hero-content">
+    <div class="intro">
+      <h1>Chroma<br>Studio<sup>®</sup></h1>
+      <p>Independent art and design studio exploring<br class="wide"> identity, motion, and digital experiences.</p>
+    </div>
+    <canvas id="sculpture" aria-hidden="true" width="1100" height="1100"></canvas>
+  </div>
+  <div class="hero-foot">
+    <a href="#work" class="explore"><span aria-hidden="true"></span>Scroll to explore</a>
+    <div class="switcher" role="group" aria-label="Featured artwork">
+      <span class="count" aria-live="polite"><span id="current">01</span><i></i>03<span class="sr" id="art-title">Orbit</span></span>
+      <button class="circle" id="prev" aria-label="Previous artwork"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="circle" id="next" aria-label="Next artwork"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</section>
+<section id="work" class="section">
+  <div class="section-head"><h2>Selected work</h2><img width="74" height="74" src="mark.svg" alt=""></div>
+  <div class="projects">
+    <button class="project" aria-haspopup="dialog">
+      <span class="picture"><img width="1448" height="1086" src="art/phase.webp" alt="Orange and black record sleeve with a motion-blurred portrait" loading="lazy"></span>
+      <span class="project-info"><strong>Phase</strong><span>Album artwork</span></span>
+    </button>
+    <button class="project" aria-haspopup="dialog">
+      <span class="picture"><img width="1448" height="1086" src="art/offgrid.webp" alt="Acid yellow festival billboard and electric blue coil" loading="lazy"></span>
+      <span class="project-info"><strong>Offgrid</strong><span>Visual identity</span></span>
+    </button>
+    <button class="project" aria-haspopup="dialog">
+      <span class="picture"><img width="1448" height="1086" src="art/bloom.webp" alt="Translucent blue poppy with glowing petals" loading="lazy"></span>
+      <span class="project-info"><strong>Afterbloom</strong><span>Digital art</span></span>
+    </button>
+    <button class="project" aria-haspopup="dialog">
+      <span class="picture"><img width="1448" height="1086" src="art/melt.webp" alt="Sculptural pink fragrance bottle with a chrome cap" loading="lazy"></span>
+      <span class="project-info"><strong>Melt</strong><span>Packaging &amp; art direction</span></span>
+    </button>
+  </div>
+</section>
+<section id="studio" class="section">
+  <h2>The studio</h2>
+  <div class="studio-copy">
+    <p>We’re Chroma, an independent art and design studio. Our work often starts with a simple question. What would a sound look like? How would a scent move?</p>
+    <details open><summary>Visual identity</summary><p>We build identities around a distinctive shape, color, or rhythm. Then we put them to work on everything from record sleeves to festival billboards.</p></details>
+    <details><summary>Motion &amp; digital art</summary><p>We use animation and creative coding to make artwork that loops, shifts with a gesture, or changes with each visit.</p></details>
+    <details><summary>Art direction</summary><p>We develop the visual idea for a release or campaign, from the first palette and material tests to the final images and packaging.</p></details>
+  </div>
+</section>
+<section class="section" id="playground">
+  <div class="editor">
+    <h2>Playground</h2>
+    <p>Remix the studio’s shapes and colors to make a wallpaper for your phone.</p>
+    <div class="settings">
+      <fieldset><legend>Shape</legend><div class="options" id="shapes">
+        <button aria-pressed="true">Orbit</button><button aria-pressed="false">Ripple</button><button aria-pressed="false">Bloom</button>
+      </div></fieldset>
+      <fieldset><legend>Palette</legend><div class="options" id="colors">
+        <button aria-label="Solar" aria-pressed="true"></button><button aria-label="Lagoon" aria-pressed="false"></button><button aria-label="Candy" aria-pressed="false"></button>
+      </div></fieldset>
+      <label for="twist">Twist <input type="range" min="-100" max="100" value="0" id="twist"></label>
+    </div>
+    <button class="pill" id="save">Download wallpaper</button>
+  </div>
+  <div class="preview"><canvas id="poster" width="1080" height="1920" aria-label="Custom wallpaper preview"></canvas></div>
+</section>
+</main>
+<footer id="contact" class="section">
+  <h2>Let’s talk</h2>
+  <div class="email"><a id="address" href="mailto:hello@chroma.example">hello@chroma.example</a><button class="circle" id="copy" aria-label="Copy email address"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg></button><span role="status" id="feedback"></span></div>
+  <div class="foot"><span><img src="mark.svg" width="26" height="26" alt="">© Chroma Studio 2026</span><a href="#home">Back to top</a></div>
+</footer>
+<dialog id="detail" aria-labelledby="title">
+  <div class="detail-inner">
+    <button class="circle" id="close" aria-label="Close project" autofocus><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+    <img id="cover" alt="">
+    <div class="detail-info">
+      <span id="discipline"></span>
+      <h2 id="title"></h2>
+      <p id="story"></p>
+      <button id="more" class="pill">Next project</button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>
