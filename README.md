@@ -10,4 +10,4 @@ Import this repository and keep the project root at the repository root. The inc
 
 - Replace both occurrences of `hello@chroma.example` in `dist/index.html` with the studio email.
 - Edit project descriptions in `dist/app.js` and the generative shapes in `dist/art.js`.
-- See `PROMPTS.md` for the artwork prompts and `dist/inter-LICENSE.txt` for the font license.
+- See `PROMPTS.md` for the artwork prompts. Inter and Anton are bundled with their respective licenses in dist.
