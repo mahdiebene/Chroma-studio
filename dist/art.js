@@ -1,14 +1,13 @@
 // Screen-wide ink fields for the cover, studio reel and wallpaper press.
-const {inkField,drawChecks,drawStripes,drawPaper,inks}=(()=>{
-  const {sin,cos,PI}=Math;
-  const inks=['#100c14','#130c7a','#29082d'];
+const {inkField,drawPaper,inks}=(()=>{
+  const {sin,cos}=Math;
+  const inks=['#181319','#162e36','#302039'];
   const palettes=[
-    ['#925bff','#db43f8','#ff44b5','#ff2a71','#ff4215','#ff790a','#ffb222','#fff453','#ffe474','#fff0ac'],
-    ['#151560','#372dff','#376efe','#38ceff','#a2fff9','#6affa6','#98fb38','#c4ff21','#f4ff73','#f8ffcf'],
-    ['#260329','#5e035e','#821cdf','#b87cfd','#ffe2fc','#ff9ad6','#ff46a5','#ff472b','#ffc7ac','#fff3e7']
+    ['#b49bdc','#e49db9','#fa9390','#ff986b','#ffbc87','#ffdaae','#ffebcd','#fff0db'],
+    ['#8ea1ce','#80b6d5','#82d4c8','#ade0bd','#ceecb0','#e6edbe','#f8f1ca','#fff5de'],
+    ['#ef8894','#f1a3ac','#e8aecd','#c7a6e4','#cdbced','#e4d3eb','#f6e1e5','#fff2ed']
   ];
-  // Interpolate pigments once. Rasterize only the soft underprint at low
-  // resolution. The grain, typography and hard cutouts stay at screen resolution.
+  // Build the palette once. Only the soft color field needs to be rasterized.
   const ramps=palettes.map(palette=>{
     const colors=palette.map(hex=>parseInt(hex.slice(1),16));
     const row=new Uint8ClampedArray(1024*4);
@@ -23,26 +22,25 @@ const {inkField,drawChecks,drawStripes,drawPaper,inks}=(()=>{
     return new Uint32Array(row.buffer);
   });
   const cache=new WeakMap();
-  function inkField(ctx,w,h,t=0,palette=0,pan=0,lift=0){
+  function inkField(ctx,w,h,t=0,palette=0,angle=0){
     let raster=cache.get(ctx);
     if(!raster || raster.width!==w || raster.height!==h){
       raster=ctx.createImageData(w,h);
       cache.set(ctx,raster);
     }
     const pixels=new Uint32Array(raster.data.buffer), colors=ramps[palette];
-    const wide=w/h>1.1;
+    const c=cos(angle),s=sin(angle);
     let index=0;
     for(let i=0;i<h;i++){
-      const y=i/h-.5+.06*lift;
-      const a=sin(y*6+t*.74),b=sin(y*13-t*.57);
+      const v=i/h-.5;
       for(let j=0;j<w;j++){
-        const x=j/w-.5+.06*pan;
-        const u=x+.104*a+.029*b+.063*cos(7*x-6*y+t*.74);
-        const v=y+.14*sin(7*x+3*y-t*.69)+.074*sin(14*u+5*y+t*.65);
-        const curl=.083*sin(14*u-7*v+t*.7)+.045*sin(21*v+13*x-t*.4);
-        const d=wide ? .84*u*u+1.7*v*v+.82*u*v : 1.8*v*v+.76*u*u+1.17*u*v;
-        const value=.872-1.53*d+curl+.09*cos(10*x+4*y+t*.78)+.026*sin(27*u+17*v-t);
-        pixels[index++]=colors[Math.max(0,Math.min(1023,(value*1024)|0))];
+        const u=j/w-.5;
+        const x=c*u+s*v,y=c*v-s*u;
+        const bend=y-.61*x+.102*sin(x*6.2-.5+t*.45)+.046*cos(y*7.5+x*4.7+t*.25);
+        const width=.315+.065*cos(x*5-y*4+t*.6);
+        const light=.12+.88*Math.exp(-bend*bend/(width*width));
+        const tint=.094*sin(7*y+3*x-.3+t*.46)+.055*cos(y*5-7*x+t*.32);
+        pixels[index++]=colors[Math.max(0,Math.min(1023,((light+tint)*1024)|0))];
       }
     }
     ctx.putImageData(raster,0,0);
@@ -50,7 +48,7 @@ const {inkField,drawChecks,drawStripes,drawPaper,inks}=(()=>{
 
   // Offset the columns and rows on independent waves, like a flag caught in wind.
   function drawChecks(ctx,w,h,t,ink){
-    const cols=12,rows=8;
+    const cols=8,rows=6;
     function point(col,row){
       const x=col/cols,y=row/rows;
       ctx.lineTo(w*(x+.042*sin(8*y+t)+.026*sin(8*x+t*.7)),
@@ -78,8 +76,8 @@ const {inkField,drawChecks,drawStripes,drawPaper,inks}=(()=>{
     ctx.scale(w,h);
     ctx.fillStyle=ink;
     ctx.beginPath();
-    for(let i=-9;i<33;i++){
-      const x=i/24;
+    for(let i=-5;i<17;i++){
+      const x=i/12;
       const k=.18*sin(x*5+t);
       ctx.moveTo(x-.2,0);
       ctx.bezierCurveTo(x+.71,.22,x-.38+k,.78,x+.19,1);
@@ -90,10 +88,6 @@ const {inkField,drawChecks,drawStripes,drawPaper,inks}=(()=>{
     ctx.fill();
     ctx.restore();
   }
-  // Use the same cutouts as the live poster for the reel and the print studio.
-  const glow=new Path2D(document.querySelector('.flare path').getAttribute('d'));
-  const sweep=new Path2D(document.querySelector('.rush path').getAttribute('d'));
-  const chalk=new Path2D(document.querySelector('.chalk path').getAttribute('d'));
   const sheet=document.createElement('canvas');
   const paper=sheet.getContext('2d');
   function drawPaper(ctx,w,h,t,pattern=0,color=0,angle=0){
@@ -103,7 +97,7 @@ const {inkField,drawChecks,drawStripes,drawPaper,inks}=(()=>{
       sheet.width=width;
       sheet.height=height;
     }
-    inkField(paper,width,height,t,color);
+    inkField(paper,width,height,t,color,angle);
     ctx.drawImage(sheet,0,0,w,h);
     ctx.save();
     ctx.translate(w/2,h/2);
@@ -113,37 +107,8 @@ const {inkField,drawChecks,drawStripes,drawPaper,inks}=(()=>{
       ctx.translate(-d/2,-d/2);
       if(pattern===1)drawChecks(ctx,d,d,t,inks[color]);
       else drawStripes(ctx,d,d,t,inks[color]);
-    }else{
-      const size=Math.min(w*.83,h*.57);
-      ctx.save();
-      ctx.translate(w*.25,-h*.34);
-      ctx.scale(size/440,size/440);
-      ctx.rotate(.2*sin(t));
-      ctx.translate(-170,-240);
-      const g=ctx.createRadialGradient(206,241,0,206,241,220);
-      g.addColorStop(0,'#eaff29');
-      g.addColorStop(.38,'#28f7ea');
-      g.addColorStop(.92,'#3412ff');
-      ctx.fillStyle=g;
-      ctx.fill(glow);
-      ctx.restore();
-      ctx.save();
-      ctx.translate(-w*.49,h*.3);
-      ctx.scale(size/460,size/460);
-      ctx.rotate(-.12+.17*sin(t+.8));
-      ctx.translate(-180,-235);
-      ctx.strokeStyle='#2c09fd';
-      ctx.lineWidth=15;
-      ctx.lineJoin='round';
-      ctx.stroke(sweep);
-      ctx.restore();
-      ctx.translate(w*(w<h ? .05 : .25),h*.18);
-      ctx.scale(size/675,size/675);
-      ctx.strokeStyle='#fff8df';
-      ctx.lineWidth=6;
-      ctx.stroke(chalk);
     }
     ctx.restore();
   }
-  return {inkField,drawChecks,drawStripes,drawPaper,inks};
+  return {inkField,drawPaper,inks};
 })();

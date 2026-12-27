@@ -2,8 +2,9 @@
 const film = (() => {
   const cuts=[0,3,7.5,12,16.5,21,24];
   const labels=['Chroma Studio','Phase','Offgrid','Afterbloom','Melt','Playground'];
-  const ink='#100d11', cream='#fff7eb', acid='#d9ff24', blue='#182ce4';
-  const {PI,sin,cos,min,max}=Math;
+  const ink='#100d11', cream='#fff7eb';
+  const backgrounds=[null,'#ffb793','#e2e7cf','#191740','#ffc4cc',null];
+  const {min,max}=Math;
   const unit=n=>min(max(n,0),1);
   const glide=t=>1-(1-unit(t))**4;
   const ease=t=>unit(t)**2*(3-2*unit(t));
@@ -21,7 +22,7 @@ const film = (() => {
   function draw(ctx,w,h,sec,images,texture){
     const shot=min(5,sceneAt(sec));
     const t=(sec-cuts[shot])/(cuts[shot+1]-cuts[shot]);
-    const tall=w/h<.93, side=min(w,h);
+    const tall=w/h<1;
     const fill=(color,x=0,y=0,width=w,height=h)=>{
       ctx.fillStyle=color;ctx.fillRect(x,y,width,height);
     };
@@ -43,137 +44,81 @@ const film = (() => {
       const widthAtSize=widths.get(font+str);
       ctx.translate(x,y);
       ctx.scale(width/widthAtSize,height/(italic?114:139));
-      if(style==='outline'){
-        ctx.lineWidth=1.4;ctx.strokeStyle=color;ctx.strokeText(str,-widthAtSize/2,69);
-      }else{
-        ctx.fillStyle=color;ctx.fillText(str,-widthAtSize/2,italic?52:69);
-      }
+      ctx.fillStyle=color;
+      ctx.fillText(str,-widthAtSize/2,italic?52:69);
       ctx.restore();
     }
+
     function cover(){
-      drawPaper(ctx,w,h,t*4.2);
+      const span=min(w*(tall ? .84 : .68),1.14*h);
+      const cap=span*(tall ? .23 : .2);
       logo.forEach(({letters,width},line)=>{
-        const direction=line?1:-1;
-        const cap=h*(tall ? .14 : .242);
-        const span=w*(line ? .76 : .865);
-        local(w*(line ? .52 : .48)-span*.5,h*.5+(line ? .018*cap : -1.018*cap),0,()=>{
-          ctx.transform(1,0,-.105,1,.052*cap,0);
-          ctx.scale(span/width,cap/166);
+        const length=span*width/logo[0].width;
+        local((w-length)/2,h*.5+(line ? .018 : -1.018)*cap,0,()=>{
+          ctx.transform(1,0,-.09,1,.045*cap,0);
+          ctx.scale(length/width,cap/166);
           ctx.fillStyle=ink;
           letters.forEach(({outline,offset},index)=>{
-            const lift=glide(4.9*t-.12*index-.12*line);
-            local(offset,direction*(1-lift)*460,0,()=>ctx.fill(outline,'evenodd'));
+            const lift=glide(2.7*t-.045*index-.12*line);
+            local(offset,(1-lift)*50,0,()=>ctx.fill(outline,'evenodd'));
           });
         });
       });
-      // Invert a moving slice through the ink.
-      ctx.save();
-      ctx.globalCompositeOperation='difference';
-      fill('#ffffff',0,h*(1.32-1.7*t),w,h*.15);
-      ctx.restore();
     }
-    function phase(){
-      fill('#fa461b');
-      const a=glide(t*4);
-      const r=tall?h*.234:side*.386;
-      local(w*(tall ? .54 : .74),h*(tall ? .54 : .51),3*t,()=>{
-        ctx.beginPath();ctx.arc(0,0,r,0,2*PI);ctx.clip();
-        fill('#110c10',-r,-r,r*2,r*2);
-        for(let k=0;k<13;k++){
-          ctx.beginPath();ctx.arc(0,0,r*(.31+k*.053),-.4,.48);ctx.strokeStyle='#706361';ctx.lineWidth=r*.012;ctx.stroke();ctx.rotate(.025);
-        }
-        fill('#ff4c1b',-r*.14,-r*.14,r*.28,r*.28);
-      });
-      const x=tall ? .5 : .208, tw=tall ? .94 : .357;
-      for(let i=0;i<4;i++){
-        const slide=1-glide(t*4-i*.24);
-        type('PHASE',w*(x-slide*.66),h*((tall ? .202 : .242)+i*(tall ? .195 : .166)),tw*w,h*(tall ? .174 : .154),ink,i===0||i===3?'solid':'outline');
-      }
-      const width=tall?w*.9:min(w*.48,h*.84);
-      local(w*(tall ? .49 : .667)+w*(1-a),h*(tall ? .505 : .485),-.14+.14*t,()=>{
-        photo(images[0],-width*.5,-width*.375,width,width*.75,1+.11*t);
-      });
-    }
-    function offgrid(){
-      fill(acid);
-      const bar=tall?h*.127:h*.16;
-      for(let j=0;j<9;j++){
-        const shift=((j%2===0?1:-1)*t*.7-.2)*w;
-        const step=w*(tall ? .94 : .63);
-        for(let i=-1;i<4;i++)type('OFFGRID',shift+i*step,bar*(j+.45),step*.973,bar*.92,blue);
-      }
-      const start=glide(t*3.3),ratio=tall ? .48 : .58;
-      const rw=w*1.13,rh=h*ratio;
-      local(w*.5,h*.5,-.11+.11*t,()=>{
-        ctx.beginPath();
-        for(let j=0;j<7;j++){
-          const open=glide(t*4.5-(j%3)*.32);
-          ctx.rect(-rw/2+rw*j/7,-rh*.5*open,rw/7+1,rh*open);
-        }
-        ctx.clip();
-        photo(images[1],-rw/2,-rh/2,rw,rh,1.25-.14*start,.28+.4*t);
+
+    function spread(i,title,color,angle,serif=false){
+      const right=i===3;
+      const settle=glide(t*2.7);
+      const width=tall?min(w*.89,h*.64):min(w*.492,h*.78);
+      const x=tall?w*.5:w*(right ? .307 : .693);
+      const y=tall?h*.59:h*.5;
+      const span=tall?min(.72*w,.42*h):.31*w;
+      const cap=min(span*(i===1 ? .31 : .44),h*(tall ? .128 : .22));
+      const textX=tall?w*.5:w*(right ? .772 : .228);
+      const textY=tall?y-width*.405-cap*.92:h*.5;
+      type(title,textX,textY+h*.035*(1-settle),span,cap,color,serif?'serif':'solid');
+      local(x,y+h*.05*(1-settle),angle*(1.2-.56*t),()=>{
+        photo(images[i],-width/2,-width*.375,width,width*.75,1.07-.07*t);
       });
     }
     function bloom(){
-      fill('#191358');
-      const image=images[2];
-      ctx.save();
-      ctx.beginPath();
-      for(let j=0;j<=140;j++){
-        const a=j/140*2*PI,r=Math.hypot(w,h)*(.1+.54*glide(t*2.65))*(1+.13*cos(7*a+5*t));
-        ctx.lineTo(w*.5+r*cos(a),h*.5+r*sin(a));
-      }
-      ctx.closePath();ctx.clip();
-      photo(image,0,0,w,h,1.36-.32*t,.46+.14*t);
-      const fade=ctx.createLinearGradient(0,0,0,h);
-      fade.addColorStop(0,'#06051c80');fade.addColorStop(.5,'#06051c08');fade.addColorStop(1,'#06051cb5');
-      fill(fade);ctx.restore();
-      const open=glide(t*3);
-      if(tall){
-        type('After',w*.33,h*(.255-.1*open),w*.58,h*.126,cream,'serif');
-        type('bloom',w*.57,h*(.7+.1*open),w*.74,h*.143,cream,'serif');
-      }else{
-        type('Afterbloom',w*.49,h*(.676-.36*(1-open)),w*.82,h*.26,cream,'serif');
-      }
-    }
-    function melt(){
-      const pink='#ffaccb',red='#a0003d';
-      fill(pink);
-      const easeIn=glide(t*3.7);
-      const x=w*(tall ? .5 : .665),width=tall?w*.9:min(w*.50,h*.9);
-      const caps=height=>height*(.91+.09*sin(t*2*PI));
-      for(let j=0;j<4;j++){
-        const u=j/3;
-        const center=w*((tall ? .5 : .202)+(tall ? .046 : .018)*sin(5*t+u*2.6));
-        type('MELT',center,h*(.204+.194*j),w*(tall ? .84 : .34),caps(h*.184),red,j%2?'outline':'solid');
-      }
-      local(x,h*(.52+(1-easeIn)*.86),.18-.22*t,()=>{
-        photo(images[3],-width/2,-width*.375,width,width*.75,1.03+.08*sin(t*PI));
-      });
+      photo(images[2],0,0,w,h,1.14-.12*t,.48+.06*t);
+      const shadow=ctx.createLinearGradient(0,h*.4,0,h);
+      shadow.addColorStop(0,'#09082c00');
+      shadow.addColorStop(1,'#09082cbf');
+      fill(shadow);
+      const span=min(w*.82,h*1.53);
+      type('Afterbloom',w*.49,h*(.73-.045*glide(t*2)),span,span*.19,cream,'serif');
     }
     function finish(){
-      drawPaper(ctx,w,h,t*4,1,1,.15*t);
-      const bounce=glide(t*3.3);
-      const cap=min(h*.25,w*.235);
+      const span=min(w*.78,h*.92);
+      const cap=span*.23;
       ['MAKE IT','YOURS'].forEach((word,i)=>{
-        const dir=i?1:-1;
-        local(w*(.5+dir*.94*(1-bounce)),h*.5+dir*.615*cap,-dir*.065,()=>{
-          fill(i?blue:cream,-w*.473,-cap*.61,w*.946,cap*1.22);
-          type(word,0,0,w*.9,cap,i?cream:ink);
-        });
+        const y=h*.5+(i?1:-1)*cap*.58;
+        type(word,w*.5,y+(1-glide(t*2.6-i*.1))*cap*.35,span*(i ? .87 : 1),cap,ink);
       });
     }
+
+    // Fade through the next paper color. Keep only one composition visible.
     ctx.save();
-    [cover,phase,offgrid,bloom,melt,finish][shot]();
-    const wipe=ease((t-.88)/.12);
-    if(wipe && shot!==5){
-      const next=['#fa461b',acid,'#191358','#ffaccb','#cbff48'][shot];
-      ctx.save();ctx.translate(0,h*(1.32-1.66*wipe));ctx.rotate(-.18*min(1,h/w));
-      fill(next,-w,0,3*w,h*1.8);
-      ctx.restore();
+    if(backgrounds[shot])fill(backgrounds[shot]);
+    else drawPaper(ctx,w,h,t*1.7,0,shot===5?2:0);
+    ctx.globalAlpha=ease(t/.19);
+    switch(shot){
+      case 0: cover();break;
+      case 1: spread(0,'PHASE',ink,-.083);break;
+      case 2: spread(1,'OFFGRID','#192450',.035);break;
+      case 3: bloom();break;
+      case 4: spread(3,'Melt','#701535',-.035,true);break;
+      case 5: finish();break;
+    }
+    if(t>.825 && shot<5){
+      ctx.globalAlpha=ease((t-.825)/.175);
+      if(shot===4)drawPaper(ctx,w,h,0,0,2);
+      else fill(backgrounds[shot+1]);
     }
     if(texture){
-      ctx.globalAlpha=.085;
+      ctx.globalAlpha=.052;
       fill(texture);
     }
     ctx.restore();

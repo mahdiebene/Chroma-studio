@@ -2,184 +2,61 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const fields = $$('#fields img'), scenes = $$('.scene');
-const home = $('#home'), canvas = $('#print'), hero = canvas.getContext('2d');
-const toggle = $('#motion'), detail = $('#detail');
-const sheets = $$('.sheet'), surface = $('.hero-content');
-const artwork=$('.artwork');
-const tiles=$('#tiles'), streak=$('#streak');
-const lines = $$('h1 span'), mobile = matchMedia('(max-width:760px) and (max-aspect-ratio:6/5),(max-aspect-ratio:4/5),(max-width:540px)');
-const clamp = (v,min=0,max=1) => Math.max(min,Math.min(max,v));
-const smooth = p => p*p*(3-2*p);
-const duration = 8400;
-const letters = $$('h1 path');
-const easeOut = 'cubic-bezier(.19,.82,.17,1)';
-let paused = motion.matches, visible = false, frame, last;
-let current=0,elapsed=0,seconds=0,lastPaint=0;
-let aimX = 0, aimY = 0, x = 0, y = 0, drag = null;
-let turn;
-
-function reveal(el) {
-  if(paused) return;
-  el.animate([
-    {transform:'translateY(.12em) skewX(-4deg)'},
-    {transform:'none'}
-  ], {duration:830,easing:'cubic-bezier(.2,.74,.18,1)'});
+const home=$('#home'), detail=$('#detail'), poster=$('#poster');
+const control=$('#palette'), canvas=$('#print'), blend=$('#blend');
+const mobile=matchMedia('(max-width:760px) and (max-aspect-ratio:6/5),(max-aspect-ratio:4/5),(max-width:540px)');
+const clamp=(n,min=0,max=1)=>Math.min(max,Math.max(min,n));
+const projects=$$('.project');
+let paused=motion.matches, coverColor=0;
+let drag=null, moved=false;
+function paintCover(){
+  inkField(canvas.getContext('2d'),canvas.width,canvas.height,0,coverColor);
 }
-
-// A quick wave on the baseline connects a change in the print to the lettering.
-function typeset(entering=false){
-  if(paused) return;
-  letters.forEach((path,i)=>{
-    path.getAnimations().forEach(a=>a.cancel());
-    const sign=i<6?-1:1;
-    const frames=entering ? [
-      {transform:'translateY('+(sign*19)+'%) scaleY(.54)'},
-      {transform:'translateY(0) scaleY(1)'}
-    ] : [
-      {transform:'none'},
-      {transform:'translateY('+(sign*5)+'%) scaleY(.83)',offset:.4},
-      {transform:'none'}
-    ];
-    path.animate(frames,{
-      duration:entering?800:510,
-      delay:(i%6)*42+Math.floor(i/6)*68,
-      easing:entering?easeOut:'cubic-bezier(.48,0,.24,1)',fill:'backwards'
-    });
-  });
-}
-
-function paintHero(){
-  if(current===0){
-    inkField(hero,canvas.width,canvas.height,seconds,0,x,y);
-  }else{
-    const sheet=current===1?tiles:streak;
-    const ctx=sheet.getContext('2d');
-    ctx.clearRect(0,0,sheet.width,sheet.height);
-    if(current===1)drawChecks(ctx,sheet.width,sheet.height,seconds+x,'#111015');
-    else drawStripes(ctx,sheet.width,sheet.height,seconds*.65+y,'#fd3c23');
-  }
-}
-
 function fitCanvas(){
-  if(!home.clientWidth || !home.clientHeight)return;
-  const ratio=home.clientWidth/home.clientHeight;
-  const w=Math.round(Math.sqrt(36000*ratio));
-  canvas.width=w;
-  canvas.height=Math.round(w/ratio);
-  // Reserve the higher resolution layer for hard edges.
-  const target=Math.min(1536,Math.max(700,Math.round(home.clientWidth*1.45)));
-  streak.width=target;
-  streak.height=Math.min(1500,Math.round(target/ratio));
-  tiles.width=Math.min(1200,target);
-  tiles.height=Math.min(1100,streak.height);
-  paintHero();
+  const w=home.clientWidth,h=home.clientHeight;
+  if(!w || !h)return;
+  const scale=320/Math.max(w,h);
+  canvas.width=blend.width=Math.round(w*scale);
+  canvas.height=blend.height=Math.round(h*scale);
+  paintCover();
 }
 
-// Both compositions remain visible while the paper edge crosses the screen.
-function chooseScene(i){
-  if(i===current)return;
-  turn?.cancel();
-  const previous=current;
-  current=i;
-  home.dataset.print=['heat','cut','press'][i];
-  elapsed=0;
-  sheets.forEach((sheet,k)=>{
-    sheet.classList.toggle('front',k===i);
-    sheet.classList.toggle('back',!paused && k===previous);
-    scenes[k].setAttribute('aria-pressed',String(k===i));
-    scenes[k].style.removeProperty('--progress');
-  });
-  if(!paused){
-    const cuts=[
-      ['inset(0 0 100% 0)','inset(0 0 0% 0)'],
-      ['polygon(105% 0,125% 0,125% 100%,125% 100%)','polygon(-25% 0,125% 0,125% 100%,0% 100%)'],
-      ['inset(0 100% 0 0)','inset(0 0% 0 0)']
-    ];
-    turn=sheets[i].animate({clipPath:cuts[i]},{duration:750,easing:'cubic-bezier(.65,0,.18,1)'});
-    turn.onfinish=()=>sheets[previous].classList.remove('back');
-  }
-  typeset();
-  paintHero();
+// A tap, horizontal swipe or keyboard activation changes only the colors.
+// No timer, text movement or automatic changes while someone is reading.
+function changeColor(step){
+  blend.getAnimations().forEach(a=>a.cancel());
+  blend.getContext('2d').drawImage(canvas,0,0);
+  coverColor=(coverColor+step+inks.length)%inks.length;
+  paintCover();
+  if(!paused)blend.animate({opacity:[1,0]},{duration:780,easing:'ease-in-out'});
 }
-
-function tick(now){
-  const dt=clamp(now-last,0,64);
-  last=now;
-  seconds+=dt*.00074;
-  if(!drag)elapsed+=dt;
-
-  const response=1-Math.exp(-dt/145);
-  x+=(aimX-x)*response;
-  y+=(aimY-y)*response;
-  if(elapsed>=duration) chooseScene((current+1)%scenes.length);
-  else if(now-lastPaint>=30){
-    paintHero();
-    lastPaint=now;
-    scenes[current].style.setProperty('--progress',elapsed/duration);
-  }
-  frame=requestAnimationFrame(tick);
-}
-function syncMotion(){
-  cancelAnimationFrame(frame);
-  if(!paused && visible && !document.hidden && !detail.open && !$('#reel').open && !nav.classList.contains('open')){
-    last=performance.now();
-    frame=requestAnimationFrame(tick);
-  }
-}
-function pause(value){
-  paused=value;
-  document.documentElement.classList.toggle('paused',paused);
-  toggle.setAttribute('aria-label',paused?'Play motion':'Pause motion');
-  if(paused){
-    turn?.cancel();
-    sheets.forEach(sheet=>sheet.classList.remove('back'));
-    [...letters,$('.signature path')].forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
-  }
-  paintHero();
-  syncMotion();
-  queueScroll();
-}
-new IntersectionObserver(([entry])=>{
-  visible=entry.isIntersecting;
-  syncMotion();
-}).observe(home);
-new ResizeObserver(fitCanvas).observe(home);
-document.addEventListener('visibilitychange',syncMotion);
-motion.addEventListener('change',()=>pause(motion.matches));
-toggle.onclick=()=>pause(!paused);
-scenes.forEach((button,i)=>{
-  button.onclick=()=>chooseScene(i);
-  button.onkeydown=e=>{
-    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
-    e.preventDefault();
-    const next=(i+(e.key==='ArrowRight'?1:scenes.length-1))%scenes.length;
-    scenes[next].focus();
-    chooseScene(next);
-  };
-});
-function relax(){drag=null;aimX=aimY=0;}
-home.addEventListener('pointermove',e=>{
-  if(paused || !e.isPrimary || (e.pointerType==='touch' && !drag)) return;
-  aimX=clamp(e.clientX/innerWidth-.5,-.5,.5);
-  aimY=clamp(e.clientY/innerHeight-.5,-.5,.5);
-});
-home.addEventListener('pointerleave',relax);
-surface.onpointerdown=e=>{
+control.onpointerdown=e=>{
   if(!e.isPrimary || e.button!==0)return;
-  drag={x:e.clientX,y:e.clientY};
-  surface.setPointerCapture(e.pointerId);
+  moved=false;
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+  control.setPointerCapture(e.pointerId);
 };
-surface.onpointerup=e=>{
-  if(!drag || !e.isPrimary)return;
-  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
-  if(Math.hypot(dx,dy)<8)chooseScene((current+1)%3);
-  else if(Math.abs(dx)>38 && Math.abs(dx)>Math.abs(dy)*1.4){
-    chooseScene((current+(dx>0?2:1))%3);
+control.onpointercancel=()=>{drag=null;};
+control.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  drag=null;
+  moved=Math.hypot(dx,dy)>9;
+  if(!nav.classList.contains('open') && Math.abs(dx)>38 && Math.abs(dx)>Math.abs(dy)*1.5){
+    changeColor(dx>0?-1:1);
   }
-  relax();
 };
-surface.onpointercancel=relax;
+control.onclick=e=>{
+  if(!nav.classList.contains('open') && (!moved || !e.detail))changeColor(1);
+};
+control.onkeydown=e=>{
+  if(e.key==='ArrowLeft' || e.key==='ArrowRight'){
+    e.preventDefault();
+    changeColor(e.key==='ArrowLeft'?-1:1);
+  }
+};
+new ResizeObserver(fitCanvas).observe(home);
+fitCanvas();
 
 const menu=$('#menu'),nav=$('#nav');
 function setMenu(open){
@@ -201,97 +78,33 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && nav.classList.contains('open')){setMenu(false);menu.focus();}
 });
 
-const projects=$$('.project'), stack=$('.projects');
-projects.forEach((project,i)=>{
-  const layer=document.createElement('span');
-  layer.className='print-layer';
-  layer.setAttribute('aria-hidden','true');
-  if(i===0){
-    // One set of tapered Bézier bands, composited as a single moving layer.
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('viewBox','0 0 1400 400');
-    svg.setAttribute('preserveAspectRatio','none');
-    for(let j=0;j<15;j++){
-      const stripe=document.createElementNS(svg.namespaceURI,'path');
-      const edge=k=>{
-        const a=k/30;
-        return [20+290*a,310+90*a,-120+530*a,134+140*a,412-98*a,-42+378*a,40+320*a];
-      };
-      const [u,v,w,x,y,z,t]=edge(2*j), [a,b,c,d,e,f,g]=edge(2*j+1);
-      stripe.setAttribute('d',`M0 ${u} C320 ${v} 470 ${w} 700 ${x} C930 ${y} 1030 ${z} 1400 ${t} L1400 ${g} C1030 ${f} 930 ${e} 700 ${d} C470 ${c} 320 ${b} 0 ${a}Z`);
-      svg.append(stripe);
-    }
-    layer.append(svg);
-  }else if(i===1 || i===3){
-    for(let k=0;k<6;k++){
-      const row=document.createElement('span');
-      row.textContent=(project.querySelector('strong').textContent+' ').repeat(4);
-      layer.append(row);
-    }
-  }
-  project.prepend(layer);
-});
-const poster=$('#poster'),contact=$('footer h2');
-const statement=$('.studio-copy p');
-const words=statement.textContent.split(' ').map(str=>{
-  const word=document.createElement('span');
-  word.className='word';
-  word.textContent=str;
-  return word;
-});
-statement.replaceChildren(...words.flatMap(word=>[word,' ']));
-
-// Read geometry once, then update only the posters crossing the viewport.
+// The cover and photographs respond to scrolling and rest as soon as it stops.
 let scrollFrame=0;
-const lastPosition=[];
 function scrollEffects(){
   scrollFrame=0;
-  const viewport=innerHeight;
-  const st=stack.getBoundingClientRect();
-  const height=st.height/projects.length;
-  const textTop=statement.getBoundingClientRect().top;
-  const progress=paused?0:clamp(scrollY/home.offsetHeight);
-  if(progress<1 || paused){
-    artwork.style.scale=1+progress*.16;
-    lines.forEach((line,i)=>line.style.translate=(progress*(i?1:-1)*9)+'vw 0');
+  const viewport=innerHeight, height=home.offsetHeight;
+  const positions=projects.map(p=>p.getBoundingClientRect());
+  if(scrollY<=height || paused){
+    control.style.transform='scale('+(1+(paused?0:.075*clamp(scrollY/height)))+')';
   }
   projects.forEach((project,i)=>{
-    const distance=st.top+i*height;
-    const pos=paused?0:clamp(distance/(distance>0?viewport:height),-1,1);
-    project.classList.toggle('covered',distance<=-height);
-    if(lastPosition[i]===pos)return;
-    lastPosition[i]=pos;
-    const enter=smooth(Math.max(0,pos)),leave=smooth(Math.max(0,-pos));
-    const dir=i%2===0?-1:1;
-    project.style.setProperty('--drift',(enter-leave)*12+'vw');
-    project.style.setProperty('--shift',dir*(enter*15+leave*5)+'vw');
-    project.style.setProperty('--turn',dir*(enter*9-leave*6)+'deg');
-    project.style.setProperty('--lift',enter*5-leave*7+'svh');
-    project.style.setProperty('--size',1-enter*.14-leave*.08);
-    if(i===0||i===2)project.style.setProperty('--pen',smooth(clamp((pos-.08)*1.55)));
-    if(i===1)project.style.setProperty('--slice',enter*44+'%');
-    if(i===2)project.style.setProperty('--iris',(76-60*smooth(clamp((pos-.12)*1.6)))+'%');
-    if(i===3)project.style.setProperty('--spill',enter*63+'%');
+    const {top,bottom}=positions[i];
+    if((bottom<0 || top>viewport) && !paused)return;
+    const entry=paused?0:clamp((top-viewport*.06)/viewport);
+    project.style.setProperty('--zoom',1+.064*entry);
   });
-  const lit=paused?1:clamp((viewport*.94-textTop)/(viewport*.42));
-  words.forEach((word,i)=>word.classList.toggle('dim',i>=words.length*lit));
 }
-function queueScroll(){
+function syncMotion(){
   if(!scrollFrame)scrollFrame=requestAnimationFrame(scrollEffects);
 }
-addEventListener('scroll',queueScroll,{passive:true});
-addEventListener('resize',queueScroll);
-document.fonts.ready.then(queueScroll);
-const onscreen=new IntersectionObserver(entries=>{
-  entries.forEach(({target,isIntersecting})=>{
-    target.classList.toggle('in-view',isIntersecting);
-    if(target===contact && isIntersecting)reveal(target);
-    if(target.id==='studio' && isIntersecting && !paused){
-      $('.signature path').animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:1050,easing:easeOut});
-    }
-  });
+motion.addEventListener('change',()=>{
+  paused=motion.matches;
+  if(paused)blend.getAnimations().forEach(a=>a.cancel());
+  syncMotion();
 });
-[home,...projects,$('#studio'),contact,$('footer')].forEach(el=>onscreen.observe(el));
+addEventListener('scroll',syncMotion,{passive:true});
+addEventListener('resize',syncMotion);
+document.fonts.ready.then(syncMotion);
 
 const stories = [
   'A record sleeve built around the instant a beat slips out of sync. The portrait drags across the cover while the title stays perfectly still. The orange label carries that streak of color onto the turntable.',
@@ -312,8 +125,8 @@ function showProject(i) {
   if(!detail.open) detail.showModal();
   document.documentElement.classList.add('reading');
   if(!paused){
-    $("#cover").animate([{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0)"}],{duration:520,easing:"cubic-bezier(.21,.8,.18,1)"});
-    $(".detail-info").animate([{opacity:0,transform:"translateY(25px)"},{opacity:1,transform:"none"}],{duration:400});
+    $('#cover').animate({opacity:[.35,1]},{duration:370,easing:'ease-out'});
+    $('.detail-info').animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:320});
   }
   detail.scrollTop=0;
   syncMotion();
@@ -332,7 +145,6 @@ const grain=new Image(),twist=$('#twist'),shapes=$$('#shapes button'),colors=$$(
 let shape=0,palette=0,posterFrame=0,posterReady=false;
 const nameField=$('#name');
 function renderPoster(target,pattern,color,angle,label=nameField.value.trim()){
-
   const ctx=target.getContext('2d'), w=target.width, h=target.height;
   drawPaper(ctx,w,h,0,pattern,color,angle*Math.PI/180);
   if(label){
@@ -373,7 +185,6 @@ function refresh(){
   [shapes,colors].forEach((options,k)=>options.forEach((option,i)=>{
     option.setAttribute('aria-pressed',String(i===(k?palette:shape)));
   }));
-  $('.preview').style.backgroundImage='url('+fields[palette].src+')';
   requestPoster();
   if(!paused)poster.animate([{scale:'.974'},{scale:'1'}],{duration:320,easing:'cubic-bezier(.22,.8,.12,1)'});
 }
@@ -451,7 +262,3 @@ $('#copy').onclick=async()=>{
   clearTimeout(timer);
   timer=setTimeout(()=>$('#feedback').textContent='',3500);
 };
-
-fitCanvas();
-pause(motion.matches);
-typeset(true);

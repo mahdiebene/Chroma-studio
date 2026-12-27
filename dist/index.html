@@ -11,11 +11,10 @@
 <meta property="og:image" content="https://chroma-studio-six.vercel.app/art/chroma.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Chroma Studio lettering, hand-drawn marks and a glowing field of orange and magenta.">
+<meta property="og:image:alt" content="Chroma Studio lettering on a soft, grainy gradient of peach and rose.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="art/screen0.webp" as="image">
 <link rel="preload" href="Anton.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script defer src="art.js"></script>
@@ -25,38 +24,11 @@
 </head>
 <body>
 <main>
-<section id="home" data-print="heat" aria-label="Chroma Studio">
-  <div id="fields" hidden><img class="active" src="art/screen0.webp" alt=""><img src="art/screen1.webp" alt=""><img src="art/screen2.webp" alt=""></div>
-  <div class="artwork" aria-hidden="true">
-    <div class="sheet heat front">
-      <canvas id="print" width="240" height="160"></canvas>
-      <svg class="rush" viewBox="0 0 470 470" fill="none">
-        <path d="M-45 386 C97 328 306 64 276 49 C228 17 -10 362 46 375 C108 390 345 75 325 67 C278 45 29 496 134 439 C209 399 373 113 367 110 Q354 104 271 300 Q351 221 435 215" pathLength="1"/>
-      </svg>
-      <svg class="chalk" viewBox="0 0 500 332" fill="none">
-        <path pathLength="1" d="M89 265 Q64 241 141 176 C336 14 443 -22 408 27 C375 70 68 231 40 183 C13 139 389 64 351 113 C306 171 69 351 77 311 C88 265 443 96 536 147"/>
-      </svg>
-      <svg class="flare" viewBox="0 0 440 460">
-        <defs><radialGradient id="flare-ink" cx=".46" cy=".54">
-          <stop stop-color="#f4ff26"/><stop offset=".14" stop-color="#e8ff46"/><stop offset=".34" stop-color="#12f4f6"/>
-          <stop offset=".63" stop-color="#4045ff"/><stop offset=".95" stop-color="#3403fb"/>
-        </radialGradient></defs>
-        <path fill="url(#flare-ink)" d="M-18 477 Q175 257 21 347 Q157 237 -12 261 Q143 213 29 155 Q176 200 136 48 Q194 186 245 -35 Q219 165 400 -50 Q268 133 431 51 Q297 168 457 141 Q307 187 478 260 Q289 218 383 314 Q235 229 269 450 Q210 265 120 469 Q172 284 -18 477Z"/>
-      </svg>
-    </div>
-    <div class="sheet cut">
-      <div class="bloom-print"></div>
-      <div class="checks"><canvas id="tiles" width="960" height="760"></canvas></div>
-      <svg class="scrawl" viewBox="0 0 670 120" fill="none">
-        <path pathLength="1" d="M-32 70C82 43 268 5 485 12C457 21 103 79 153 78C219 75 511 47 698 66Q548 60 370 113"/>
-      </svg>
-    </div>
-    <div class="sheet press">
-      <canvas id="streak" width="1200" height="900"></canvas>
-      <div class="contact-sheet"></div>
-      <div class="contact-sheet"></div>
-    </div>
-  </div>
+<section id="home" aria-label="Chroma Studio">
+  <button id="palette" aria-label="Change background color">
+    <canvas id="print" aria-hidden="true"></canvas>
+    <canvas id="blend" aria-hidden="true"></canvas>
+  </button>
   <header>
     <a class="brand" href="#home" aria-label="Chroma home"><svg aria-hidden="true" viewBox="0 0 55 44" fill="none" stroke="currentColor" stroke-width="4.4">
         <g transform="rotate(32 27.5 22)">
@@ -65,9 +37,8 @@
           <ellipse cx="32.5" cy="22" rx="7.25" ry="21"/>
           <ellipse cx="42.5" cy="22" rx="7.25" ry="14"/>
         </g>
-      </svg>Chroma</a>
-    <nav id="nav" aria-label="Main"><a href="#work">Work</a><a href="#studio">Studio</a><a href="#playground">Playground</a></nav>
-    <a class="talk" href="#contact">Let’s talk <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20"/></svg></a>
+      </svg></a>
+    <nav id="nav" aria-label="Main"><a href="#work">Work</a><a href="#studio">Studio</a><a href="#playground">Playground</a><a href="#contact">Contact</a></nav>
     <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
   </header>
   <div class="hero-content">
@@ -88,66 +59,49 @@
           <g transform="translate(371)"><path d="M133 3V163H91V149Q79 166 55 166C23 166 0 139 0 103S23 40 55 40Q78 40 90 57V3ZM67 77C53 77 43 88 43 103S53 129 67 129S91 118 91 103S81 77 67 77Z"/></g>
           <g transform="translate(510)"><path d="M2 46H45V163H2ZM0 20C0 -7 47 -7 47 20C47 47 0 47 0 20Z"/></g>
           <g transform="translate(560)"><path d="M67 40C107 40 134 67 134 103S107 166 67 166S0 139 0 103S27 40 67 40ZM67 77C52 77 43 88 43 103S52 129 67 129S91 118 91 103S82 77 67 77Z"/></g>
-        </svg><sup aria-hidden="true">TM</sup></span>
+        </svg></span>
       </h1>
       <p>Independent studio for visual identity,<br>motion design and digital art.</p>
     </div>
   </div>
   <div class="hero-foot">
     <button id="watch" aria-haspopup="dialog" aria-label="Play studio reel, 24 seconds">
-      <span class="frames" aria-hidden="true"></span>
-      <span>Play reel <small>00:24</small></span>
+      <span class="frames" aria-hidden="true"></span>Play reel
     </button>
-    <a class="explore" href="#work">Scroll to explore <svg aria-hidden="true" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 1V21M1.5 13.5L9 21L16.5 13.5"/></svg></a>
-    <div class="switcher" role="group" aria-label="Poster series">
-      <button class="scene" aria-pressed="true">Heat<i></i></button>
-      <button class="scene" aria-pressed="false">Cut<i></i></button>
-      <button class="scene" aria-pressed="false">Press<i></i></button>
-      <button id="motion" aria-label="Pause motion"></button>
-    </div>
+    <a class="explore" href="#work">Selected work <svg aria-hidden="true" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 1V21M1.5 13.5L9 21L16.5 13.5"/></svg></a>
   </div>
 </section>
 <section id="work" aria-label="Selected work">
   <div class="projects">
     <button class="project" aria-haspopup="dialog">
       <span class="picture"><img width="1448" height="1086" src="art/phase.webp" alt="Orange and black record sleeve with a motion-blurred portrait" fetchpriority="low"></span>
-      <strong>Phase<svg class="circled" viewBox="0 0 620 290" fill="none" aria-hidden="true" preserveAspectRatio="none">
-        <path pathLength="1" d="M523 26C435 0 89 21 22 153C-30 268 213 300 430 242C727 164 627 -53 206 43C138 58 82 87 60 102"/>
-      </svg></strong>
-      <span class="project-info"><span>Album artwork</span><span>View project <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20"/></svg></span></span>
+      <strong>Phase</strong>
+      <span class="project-info"><span>Album artwork</span><span>View project</span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
       <span class="picture"><img width="1448" height="1086" src="art/offgrid.webp" alt="Acid yellow festival billboard and electric blue coil" fetchpriority="low"></span>
-      <strong>Offgrid</strong>
-      <span class="project-info"><span>Visual identity</span><span>View project <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20"/></svg></span></span>
+      <span class="project-info"><strong>Offgrid</strong><span>Visual identity</span><span>View project</span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
       <span class="picture"><img width="1448" height="1086" src="art/bloom.webp" alt="Translucent blue poppy with glowing petals" fetchpriority="low"></span>
-      <svg class="orbit" viewBox="0 0 800 320" fill="none" aria-hidden="true">
-        <path pathLength="1" d="M620 197C737 139 817 56 769 28C662 -37 149 108 36 233C-72 358 382 330 666 173"/>
-        <circle cx="117" cy="168" r="6" fill="#fff7df"/>
-      </svg>
-      <strong><span>After</span><span>bloom</span></strong>
-      <span class="project-info"><span>Digital art</span><span>View project <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20"/></svg></span></span>
+      <strong>Afterbloom</strong>
+      <span class="project-info"><span>Digital art</span><span>View project</span></span>
     </button>
     <button class="project" aria-haspopup="dialog">
       <span class="picture"><img width="1448" height="1086" src="art/melt.webp" alt="Pink fragrance bottle with a chrome cap" fetchpriority="low"></span>
       <strong>Melt</strong>
-      <span class="project-info"><span>Packaging &amp; art direction</span><span>View project <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20 20 4M4 4H20V20"/></svg></span></span>
+      <span class="project-info"><span>Packaging &amp; art direction</span><span>View project</span></span>
     </button>
   </div>
 </section>
 <section id="studio" class="section">
   <div class="studio-type">
     <h2>The <em>studio</em></h2>
-    <svg class="signature" aria-hidden="true" viewBox="0 0 580 190" fill="none">
-      <path pathLength="1" d="M-42 164 C40 129 206 -23 226 17 C244 49 87 167 52 152 C21 137 324 8 332 27 C343 54 156 158 162 164 C173 177 396 52 408 61 C426 74 334 114 345 127 C352 136 467 62 571 107"/>
-    </svg>
   </div>
   <div class="studio-copy">
     <p>What would a sound look like? How would a scent move?</p>
     <p>We’re Chroma. We make identities, objects and moving images for music, culture and independent brands.</p>
-    <details open><summary>Visual identity</summary><p>We build identities around a distinctive shape, color, or rhythm. Then we put them to work on everything from record sleeves to festival billboards.</p></details>
+    <details><summary>Visual identity</summary><p>We build identities around a distinctive shape, color, or rhythm. Then we put them to work on everything from record sleeves to festival billboards.</p></details>
     <details><summary>Motion &amp; digital art</summary><p>We use animation and creative coding to make artwork that loops, shifts with a gesture, or changes with each visit.</p></details>
     <details><summary>Art direction</summary><p>We develop the visual idea for a release or campaign, from the first palette and material tests to the final images and packaging.</p></details>
   </div>
@@ -159,7 +113,7 @@
     <div class="settings">
       <label class="name-label" for="name">Your text <input id="name" type="text" maxlength="18" placeholder="Add a name or phrase" autocomplete="off" spellcheck="false"></label>
       <fieldset><legend>Pattern</legend><div class="options" id="shapes">
-        <button aria-pressed="true">Heat</button><button aria-pressed="false">Check</button><button aria-pressed="false">Wave</button>
+        <button aria-pressed="true">Mist</button><button aria-pressed="false">Check</button><button aria-pressed="false">Wave</button>
       </div></fieldset>
       <fieldset><legend>Palette</legend><div class="options" id="colors">
         <button aria-label="Solar" title="Solar" aria-pressed="true"></button><button aria-label="Citrus" title="Citrus" aria-pressed="false"></button><button aria-label="Candy" title="Candy" aria-pressed="false"></button>
@@ -172,14 +126,7 @@
 </section>
 </main>
 <footer id="contact" class="section">
-  <h2>Let’s <em>talk</em><svg aria-hidden="true" viewBox="0 0 55 44" fill="none" stroke="currentColor" stroke-width="2.6">
-        <g transform="rotate(32 27.5 22)">
-          <ellipse cx="12.5" cy="22" rx="7.25" ry="11"/>
-          <ellipse cx="22.5" cy="22" rx="7.25" ry="17"/>
-          <ellipse cx="32.5" cy="22" rx="7.25" ry="21"/>
-          <ellipse cx="42.5" cy="22" rx="7.25" ry="14"/>
-        </g>
-      </svg></h2>
+  <h2>Let’s <em>talk</em></h2>
   <div class="email"><a id="address" href="mailto:hello@chroma.example">hello@chroma.example</a><button id="copy">Copy email</button><span role="status" id="feedback"></span></div>
   <div class="foot"><span>© Chroma Studio 2026</span><a href="#home">Back to top</a></div>
 </footer>
